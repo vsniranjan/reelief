@@ -84,7 +84,7 @@ The wordmark generator and both Android wordmark vectors now use 94.5 × 30 dp, 
 Published artifact name: `Reelief-v3.0.0-beta.1-arm64-v8a.apk`; SHA-256 `c697c3a15b9440dbc4c1fc4d70c4802e7591746971fd67c12724ac68987cb885`. Base version `457.0.0.55.73`, version code `386314341`, package `com.instagram.android.reelsblocker`, arm64-v8a, declared minimum SDK 28. No private on-device account data or signing keys are included in this artifact. Existing runtime acceptance gaps still apply, so the release is labeled prerelease.
 
 
-## v3.0.0-beta.2 release artifact — 2026-11-26
+## v3.0.0 release artifact — 2026-11-26
 
 The native load-more visibility check now suppresses its footer only when a Following adapter ends with Reelief's local caught-up marker. Network request state/cursors and the separate pull-to-refresh controls are unchanged. The empty-state copy no longer includes the refresh sentence.
 
@@ -92,4 +92,4 @@ The bottom startup lettering is 50% smaller: legacy splash dimensions are 63 × 
 
 All 33 automated tests passed. The synthetic Android ART bridge checks passed on the connected Android 17 phone, including footer hiding, other-module isolation, nonterminal/new-post/empty-page behavior, and uninitialized-loader fail-open handling. The six-patch build, independent output DEX verifier, and same-key APK signature checks passed. The final APK was supplied to the user for installation; no maintainer-installed visual or cold-start verification is claimed for these changes. Existing acceptance gaps above remain open.
 
-Published artifact name: `Reelief-v3.0.0-beta.2-arm64-v8a.apk`; SHA-256 `43e8bd643bf5025e0ecb9259db1b53663626b438e9cee6403c5749935ab807a8`. Package `com.instagram.android.reelsblocker`, base version `457.0.0.55.73`, version code `386314341`, arm64-v8a. No signing material or on-device account data is included.
+Published artifact name: `Reelief-v3.0.0-arm64-v8a.apk`; SHA-256 `43e8bd643bf5025e0ecb9259db1b53663626b438e9cee6403c5749935ab807a8`. Package `com.instagram.android.reelsblocker`, base version `457.0.0.55.73`, version code `386314341`, arm64-v8a. No signing material or on-device account data is included.

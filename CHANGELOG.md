@@ -1,6 +1,6 @@
 # Changelog
 
-## v3.0.0-beta.2 — 2026-11-26
+## v3.0.0 — 2026-11-26
 
 - Hide the lingering load-more spinner below the local caught-up marker on Following Home; native pull-to-refresh and request pagination remain available.
 - Simplify the caught-up message to “New posts from people you follow will appear here.”

@@ -24,15 +24,15 @@ Reel limiting stays enabled. The current build has no settings sheet, pause time
 
 ## Status and compatibility
 
-This is a **device-tested development prototype**, targeting exactly **Instagram 457.0.0.55.73 / arm64-v8a**. It is not a general-purpose patch for arbitrary Instagram versions. The launcher name is **Reelief**; the package remains `com.instagram.android.reelsblocker` to preserve installed-app identity.
+This is a **personal Android client**, targeting exactly **Instagram 457.0.0.55.73 / arm64-v8a**. It is not a general-purpose patch for arbitrary Instagram versions. The launcher name is **Reelief**; the package remains `com.instagram.android.reelsblocker` to preserve installed-app identity.
 
-DM playback and swipe resistance have been observed on Android 17. Live ad delivery, populated Following-feed pagination, Home-feed reel playback, and complete navigation/lifecycle coverage still need verification. See the [validation record](native-patches/VALIDATION.md) for evidence and limitations. A shareable [v3.0.0-beta.2 prerelease](https://github.com/vsniranjan/reelief/releases/tag/v3.0.0-beta.2) is available; it is not yet a fully accepted stable release.
+DM playback and swipe resistance have been observed on Android 17. Live ad delivery, populated Following-feed pagination, Home-feed reel playback, and complete navigation/lifecycle coverage still need verification. See the [validation record](native-patches/VALIDATION.md) for evidence and limitations. A shareable [v3.0.0 release](https://github.com/vsniranjan/reelief/releases/tag/v3.0.0) is available.
 
 ## Download and install
 
-[Download Reelief v3.0.0-beta.2 for arm64 Android](https://github.com/vsniranjan/reelief/releases/download/v3.0.0-beta.2/Reelief-v3.0.0-beta.2-arm64-v8a.apk) · [Release notes and checksum](https://github.com/vsniranjan/reelief/releases/tag/v3.0.0-beta.2)
+[Download Reelief v3.0.0 for arm64 Android](https://github.com/vsniranjan/reelief/releases/download/v3.0.0/Reelief-v3.0.0-arm64-v8a.apk) · [Release notes and checksum](https://github.com/vsniranjan/reelief/releases/tag/v3.0.0)
 
-This beta declares Android 9+; testing so far covers Android 17 on a Nothing phone. Download the APK, open it on your phone, allow that browser/file manager to install apps if Android asks, and sign in with your own account. Reelief installs beside stock Instagram and requires no accessibility service. Existing Reelief users should install the APK as an update using the same signing key; uninstalling or clearing data can remove the saved session/history.
+This release declares Android 9+; testing so far covers Android 17 on a Nothing phone. Download the APK, open it on your phone, allow that browser/file manager to install apps if Android asks, and sign in with your own account. Reelief installs beside stock Instagram and requires no accessibility service. Existing Reelief users should install the APK as an update using the same signing key; uninstalling or clearing data can remove the saved session/history.
 
 Releases through v2.1 belong to the discontinued accessibility app. Use the linked native-client beta for the current Reelief design. The APK contains no developer account, seen history, or pre-applied account cutoff.
 
