@@ -11,8 +11,6 @@ Reelief runs beside stock Instagram as a separate app. It uses Instagram's own i
 
 ## Current app design
 
-Reelief uses the supplied outline wordmark, a matching R icon, and black-and-white app branding. The launcher icon includes adaptive and monochrome layers for Nothing OS themed icons. [Brand assets](assets/branding/README.md) and [design notes](DESIGN.md) are included.
-
 - **Single-reel viewing:** DM and direct Home-feed sources are allowed; next, previous, auto-advance, and viewer paging are intercepted. Unrecognized sources are blocked.
 - **No Reels tab:** the tab is removed from the navigation list and hidden in the navbar.
 - **Following Home:** Home uses Instagram's native single-page Following feed.
