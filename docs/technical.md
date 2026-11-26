@@ -8,6 +8,8 @@
 | `native-patches/fetch_tools.py` | Restore checksum-pinned inspection tools |
 | `native-patches/upstream.lock.json` | Upstream provenance, tool digests, input policy, and output identity |
 | `native-patches/audit/HookAudit.java` | Resource-anchored DEX discovery with unique-match requirements |
+| `native-patches/prototype/ReeliefBranding.kt` | Existing-ID resource branding and native resource-template wrapper hooks |
+| `native-patches/branding/` | Standard-library vector generator and bundled Android branding assets |
 | `native-patches/prototype/ReelPrototype.kt` | Exact-version Morphe clone, navigation, Home, and ad patches |
 | `native-patches/prototype/PrototypeUi.java` | Allowed source names, tab filtering, and blocked screens |
 | `native-patches/prototype/BlockedFragment457.smali` | Native blocked fragment and configuration/bundle source guards |
@@ -61,3 +63,11 @@ The clone patch changes package identity, declared permissions, provider authori
 The build script checks the exact development assembly digest and Morphe jar digest, requires exactly the four expected patches to succeed, checks package/label metadata, and independently verifies generated DEX before signing. The seen-post patch separately verifies native field/signature anchors and its output delivery/view hooks. The production input allowlist is still empty: the development assembly pin does not grant general input approval.
 
 APKs, tool caches, capture receipts, decompiled third-party material, and signing keys stay outside Git. See the [build guide](../native-patches/README.md) and [validation record](../native-patches/VALIDATION.md).
+
+## Branding and Nothing OS
+
+The resource patch reuses existing resource entries for launcher layers, native wordmarks, splash assets, and labels. It preserves the application label's resource reference and changes its value, preventing the first-run `labelRes == 0` failure. Launcher aliases use the same adaptive R icon. A dedicated transparent monochrome layer provides Android/Nothing OS themed-icon support; the foreground fits the adaptive safe circle.
+
+The exact-version resource wrappers `LX/0XUW;` and `LX/0XUt;` brand unformatted resource templates in their `getString(int)` and `getText(int)` returns. Formatted lookups obtain that branded template first and then apply arguments using the resource configuration's locale. This preserves account/content arguments. The text adapter preserves Android spans and protected URL/identifier/policy tokens. No network responses, user-generated strings, service URLs, or internal package/class names are rewritten.
+
+The source SVG is outlined lettering, so Android vectors can retain the supplied shapes without a font dependency. The black/white variants inherit native light/dark selection. Remaining server-rendered UI outside these resource wrappers may still use Instagram's service name.

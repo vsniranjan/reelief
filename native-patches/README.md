@@ -83,7 +83,7 @@ bash native-patches/prototype/build.sh \
   /path/to/audited-assembly.apk native-patches/.local/reelief-build
 ```
 
-The output directory must be fresh. The script compiles the extension, applies exactly the clone, reel-entry, Following Home, Home ad, and hide-seen Following patches, checks package and label metadata, and runs `Verify457.java` against the output DEX. The result is `result-unsigned.apk`; it is not installable until aligned and signed.
+The output directory must be fresh. The script compiles the extension, applies exactly the clone, reel-entry, Following Home, Home ad, hide-seen Following, and Reelief branding patches, checks package and label metadata, and runs `Verify457.java` against the output DEX. The result is `result-unsigned.apk`; it is not installable until aligned and signed.
 
 Keep the existing package and use the same persistent signing key for updates. Align with `zipalign`, sign with `apksigner`, and verify the signature using Android build tools. Keep personal keys outside the repository. Installing is a separate device action:
 
@@ -116,6 +116,25 @@ adb shell rm /data/local/tmp/reelief-seen-smoke.jar
 ```
 
 It checks actual bridge execution on ART, including unchanged input lists, all-seen pages, non-post units, module/account isolation, persistence round trips, and fail-open behavior. It does not establish native Instagram pagination or real visibility-callback coverage; those still need app testing.
+
+## Optional Nothing OS branding test
+
+On an authorized Android 13+ test phone, build the same-signature resource test:
+
+```sh
+python3 native-patches/tests/device/build_branding_test.py \
+  --android-jar "$REEL_ANDROID_JAR" \
+  --destination native-patches/.local/branding-device-test
+```
+
+Sign its `aligned.apk` using the same personal key as Reelief, install it, and run:
+
+```sh
+adb shell am instrument -w dev.niranjan.reelief.brandingtests/dev.niranjan.reelblocker.prototype.BrandingDeviceTest
+adb uninstall dev.niranjan.reelief.brandingtests
+```
+
+This opt-in test verifies the installed app label, adaptive launcher drawable, dedicated monochrome layer, transparent symbol bounds inside the safe circle, protected URLs, and styled resource text. It reads branding resources only. Actual launcher/Home/splash appearance still needs device screenshots; the test does not change launcher theme preferences.
 
 ## Upstream reference
 

@@ -40,7 +40,7 @@ private const val blockedFragment = "Ldev/niranjan/reelblocker/prototype/Blocked
 private const val list = "Ljava/util/List;"
 private const val pager = "Landroidx/viewpager2/widget/ViewPager2;"
 private const val clipsPager = "LX/0CBZ;"
-private val target = Compatibility(
+internal val target = Compatibility(
     name = "Instagram", packageName = original, targets = listOf(AppTarget(version = "457.0.0.55.73")),
 )
 

@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/branding/reelief-wordmark-light.svg">
+  <img src="assets/branding/reelief-wordmark.svg" alt="Reelief" width="260">
+</picture>
+
 # Reelief
 
 Instagram with room to stop scrolling. Reelief is an Android native patch that keeps the Reels tab out of the way and lets you watch a reel shared in a DM without swiping into an endless feed.
@@ -5,6 +10,8 @@ Instagram with room to stop scrolling. Reelief is an Android native patch that k
 Reelief runs beside stock Instagram as a separate app. It uses Instagram's own interface, with a Following Home feed and a simple “Reels are blocked” screen for restricted routes. There is no companion accessibility app or setup dashboard.
 
 ## Current app design
+
+Reelief uses the supplied outline wordmark, a matching R icon, and black-and-white app branding. The launcher icon includes adaptive and monochrome layers for Nothing OS themed icons. [Brand assets](assets/branding/README.md) and [design notes](DESIGN.md) are included.
 
 - **Single-reel viewing:** DM and direct Home-feed sources are allowed; next, previous, auto-advance, and viewer paging are intercepted. Unrecognized sources are blocked.
 - **No Reels tab:** the tab is removed from the navigation list and hidden in the navbar.

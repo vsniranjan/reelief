@@ -46,7 +46,7 @@ class Verify457 {
 
     Verify457(File apk) throws Exception {
         var archive = DexFileFactory.loadDexContainer(apk, Opcodes.getDefault());
-        Set<String> checked = Set.of("LX/08Lb;", SEEN_BRIDGE, SEEN, HISTORY, "LX/00u4;", "LX/06pO;", UI, PANEL, ADS, BRIDGE, PREFERENCES, FEED_ITEM, "LX/03di;", "LX/01Za;", "LX/02yd;", "LX/0Spy;",
+        Set<String> checked = Set.of("LX/0XUW;", "LX/0XUt;", "Ldev/niranjan/reelblocker/prototype/BrandingLabels;", "Ldev/niranjan/reelblocker/prototype/BrandingText;", "LX/08Lb;", SEEN_BRIDGE, SEEN, HISTORY, "LX/00u4;", "LX/06pO;", UI, PANEL, ADS, BRIDGE, PREFERENCES, FEED_ITEM, "LX/03di;", "LX/01Za;", "LX/02yd;", "LX/0Spy;",
                 "LX/0AHC;", "LX/00zK;", "LX/01yW;", "LX/0AHG;", "LX/0CBZ;",
                 "LX/06Fz;", HOME, "LX/0E24;");
         for (String dex : archive.getDexEntryNames()) {
@@ -257,7 +257,31 @@ class Verify457 {
         type(HISTORY);
     }
 
+    private void verifyBranding() {
+        for (String owner : List.of("LX/0XUW;", "LX/0XUt;")) {
+            for (String name : List.of("getString", "getText")) {
+                String result = name.equals("getString") ? TEXT : "Ljava/lang/CharSequence;";
+                String helper = "Ldev/niranjan/reelblocker/prototype/"
+                        + (name.equals("getString") ? "BrandingLabels;" : "BrandingText;");
+                var instructions = code(owner, name, result, "I");
+                int returns = 0;
+                for (int index = 0; index < instructions.size(); index++) {
+                    if (instructions.get(index).getOpcode() != Opcode.RETURN_OBJECT) continue;
+                    require(index >= 2 && calls(instructions.get(index - 2), helper,
+                                    name.equals("getString") ? "label" : "text"),
+                            "Unbranded template return in " + owner + name);
+                    returns++;
+                }
+                require(returns > 0, "Missing branded template return");
+            }
+            require(calls(code(owner, "getString", TEXT, "I", "[Ljava/lang/Object;").get(0),
+                            "Ldev/niranjan/reelblocker/prototype/BrandingText;", "format"),
+                    "Branding must happen before format arguments are inserted");
+        }
+    }
+
     private void verify() {
+        verifyBranding();
         verifySeenPosts();
         verifyFollowingHome();
         verifyHomeAds();
@@ -304,7 +328,7 @@ class Verify457 {
         var binder = code("LX/01yW;", "<init>", "V", VIEW);
         require(binder.stream().anyMatch(instruction -> calls(instruction, UI, "hideTab")),
                 "Navbar constructor has no view guard");
-        System.out.println("Verified seen-post delivery/view hooks, Following Home, Home ad filter, six launch guards, two factory guards, blocked view, and "
+        System.out.println("Verified Reelief template branding, seen-post delivery/view hooks, Following Home, Home ad filter, six launch guards, two factory guards, blocked view, and "
                 + filteredReturns + " tab-list returns in the APK DEX");
     }
 

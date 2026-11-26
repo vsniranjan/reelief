@@ -19,10 +19,12 @@ verify_hash 962f7a3d7a3011b6dfdd6190a981f1864a6d50cf4d204cd104d06365f243d319 "$i
 verify_hash 5ca0320ee05481df1ae3afd2f003bba3ff994d11d1f66ae48811ced71355e4fe "$morphe"
 
 mkdir "$out"
-mkdir -p "$out/classes" "$out/extension" "$out/bundle/extensions"
+mkdir -p "$out/classes" "$out/extension" "$out/bundle/extensions" "$out/bundle/branding"
+cp "$root/branding/bundle/"*.xml "$out/bundle/branding/"
 javac --release 8 -classpath "$REEL_ANDROID_JAR" -d "$out/classes" \
     "$root/prototype/PrototypeUi.java" "$root/prototype/ReeliefPreferences.java" \
-    "$root/prototype/SeenPostHistory.java" "$root/prototype/SeenPosts.java"
+    "$root/prototype/SeenPostHistory.java" "$root/prototype/SeenPosts.java" \
+    "$root/prototype/BrandingLabels.java" "$root/prototype/BrandingText.java"
 jar --create --file "$out/extension-classes.jar" -C "$out/classes" .
 java --class-path "$morphe" "$root/prototype/AssembleExtension.java" \
     "$out/bridges.dex" "$root/prototype/BlockedFragment457.smali" "$root/prototype/HomeAdFilter457.smali" \
@@ -32,11 +34,11 @@ java --class-path "$morphe" "$root/prototype/AssembleExtension.java" \
 cp "$out/extension/classes.dex" "$out/bundle/extensions/prototype.mpe"
 
 java -cp "$morphe:$REEL_KOTLIN_LIBS/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompiler \
-    -jvm-target 17 -no-stdlib -no-reflect -classpath "$morphe" -d "$out/bundle" "$root/prototype/ReelPrototype.kt"
+    -jvm-target 17 -no-stdlib -no-reflect -classpath "$morphe" -d "$out/bundle" "$root/prototype/ReelPrototype.kt" "$root/prototype/ReeliefBranding.kt"
 jar --create --file "$out/reel-blocker.mpp" -C "$out/bundle" .
 java -Xmx4g -jar "$morphe" patch --exclusive -p "$out/reel-blocker.mpp" \
     -e "Reel Blocker clone" -e "Reels 457 entry prototype" -e "Following-only Home 457" \
-    -e "Home feed ads 457" -e "Hide seen Following posts 457" \
+    -e "Home feed ads 457" -e "Hide seen Following posts 457" -e "Reelief branding 457" \
     --unsigned --bytecode-mode FULL \
     -t "$out/tmp" -r "$out/report.json" -o "$out/result-unsigned.apk" "$input"
 
@@ -46,7 +48,7 @@ import sys
 
 with open(sys.argv[1]) as report:
     result = json.load(report)
-expected = {"Reel Blocker clone", "Reels 457 entry prototype", "Following-only Home 457", "Home feed ads 457", "Hide seen Following posts 457"}
+expected = {"Reel Blocker clone", "Reels 457 entry prototype", "Following-only Home 457", "Home feed ads 457", "Hide seen Following posts 457", "Reelief branding 457"}
 if (not result["success"] or result["failedPatches"]
         or set(result["appliedPatches"]) != expected):
     raise SystemExit("The patch report does not contain exactly the required successful patches")
