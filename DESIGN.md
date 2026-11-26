@@ -4,7 +4,7 @@ Mode: Operate. Keep the native app's navigation, controls, spacing, system inset
 
 ## Wordmark
 
-The visual authority is the user-supplied outline in `assets/branding/reelief-wordmark.svg`. Preserve its path geometry and proportions. No font file or substitute typeface is needed. Use black ink on light surfaces and the white-ink variant on dark surfaces. Native header placement uses a 126 × 40 dp vector viewport; never squeeze or crop the lettering to fit a square.
+The visual authority is the user-supplied outline in `assets/branding/reelief-wordmark.svg`. Preserve its path geometry and proportions. No font file or substitute typeface is needed. Use black ink on light surfaces and the white-ink variant on dark surfaces. Native header placement uses a 94.5 × 30 dp intrinsic size (75% of the original 126 × 40 dp); never squeeze or crop the lettering to fit a square.
 
 ## Symbol and launcher
 

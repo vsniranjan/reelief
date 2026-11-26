@@ -26,7 +26,15 @@ Reel limiting stays enabled. The current build has no settings sheet, pause time
 
 This is a **device-tested development prototype**, targeting exactly **Instagram 457.0.0.55.73 / arm64-v8a**. It is not a general-purpose patch for arbitrary Instagram versions. The launcher name is **Reelief**; the package remains `com.instagram.android.reelsblocker` to preserve installed-app identity.
 
-DM playback and swipe resistance have been observed on Android 17. Live ad delivery, populated Following-feed pagination, Home-feed reel playback, and complete navigation/lifecycle coverage still need verification. See the [validation record](native-patches/VALIDATION.md) for evidence and limitations. There is no release-ready APK linked here.
+DM playback and swipe resistance have been observed on Android 17. Live ad delivery, populated Following-feed pagination, Home-feed reel playback, and complete navigation/lifecycle coverage still need verification. See the [validation record](native-patches/VALIDATION.md) for evidence and limitations. A shareable [v3.0.0-beta.1 prerelease](https://github.com/vsniranjan/reelief/releases/tag/v3.0.0-beta.1) is available; it is not yet a fully accepted stable release.
+
+## Download and install
+
+[Download Reelief v3.0.0-beta.1 for arm64 Android](https://github.com/vsniranjan/reelief/releases/download/v3.0.0-beta.1/Reelief-v3.0.0-beta.1-arm64-v8a.apk) · [Release notes and checksum](https://github.com/vsniranjan/reelief/releases/tag/v3.0.0-beta.1)
+
+This beta declares Android 9+; testing so far covers Android 17 on a Nothing phone. Download the APK, open it on your phone, allow that browser/file manager to install apps if Android asks, and sign in with your own account. Reelief installs beside stock Instagram and requires no accessibility service. Existing Reelief users should install the APK as an update using the same signing key; uninstalling or clearing data can remove the saved session/history.
+
+Releases through v2.1 belong to the discontinued accessibility app. Use the linked native-client beta for the current Reelief design. The APK contains no developer account, seen history, or pre-applied account cutoff.
 
 ## Development
 
@@ -43,4 +51,4 @@ The bytecode discovery test needs the pinned JADX jar; it reports a skip when th
 
 The old standalone accessibility implementation, its Gradle project, and its screenshots have been removed. Previous versions remain in Git history. Old `app-release.apk` releases belong to that discontinued app.
 
-Reelief's native patch source is [GPL-3.0-only](LICENSE), with [upstream attribution](native-patches/NOTICE.md). This repository distributes no Instagram binaries, account data, or signing keys. Reelief is not affiliated with Meta or Instagram. A patched client still uses Instagram's services and permissions; it does not inherit the removed accessibility app's offline/privacy claims.
+Reelief's native patch source is [GPL-3.0-only](LICENSE), with [upstream attribution](native-patches/NOTICE.md). Git-tracked source excludes Instagram binaries, account data, and signing keys. Release APKs contain the modified Instagram client; the patch license does not relicense its third-party components. Reelief is not affiliated with Meta or Instagram. A patched client still uses Instagram's services and permissions; it does not inherit the removed accessibility app's offline/privacy claims.

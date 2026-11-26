@@ -27,7 +27,7 @@ def generate():
         raise ValueError("Expected the reviewed single-path Reelief wordmark")
     wordmark = paths[0].get("d")
     for name, color in (("wordmark", "#000000"), ("wordmark-night", "#FFFFFF")):
-        (BUNDLE / f"{name}.xml").write_text(vector(wordmark, 126, 40, 1374, 437, color))
+        (BUNDLE / f"{name}.xml").write_text(vector(wordmark, 94.5, 30, 1374, 437, color))
     group = 'android:scaleX="0.76" android:scaleY="0.76" android:pivotX="54" android:pivotY="54"'
     (BUNDLE / "launcher-foreground.xml").write_text(vector(SYMBOL, 108, 108, 108, 108, "#FFFFFF", group))
     (BUNDLE / "launcher-monochrome.xml").write_text(vector(SYMBOL, 108, 108, 108, 108, "#000000", group))
