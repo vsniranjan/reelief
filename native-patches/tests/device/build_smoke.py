@@ -21,7 +21,7 @@ def build(android_jar, destination):
         "X/08Lb": {},
         "X/014f": {"A00": "Lcom/instagram/common/session/UserSession;", "A01": "LX/0Kel;"},
         "X/06pO": {"A00": "Lcom/instagram/common/session/UserSession;"},
-        "X/02AP": {"A0y": "Lcom/instagram/feed/media/Media;"},
+        "X/02AP": {"A0y": "Lcom/instagram/feed/media/Media;", "A1C": "Ljava/lang/String;", "A0v": "LX/09sq;", "A0w": "LX/05A8;"},
         "X/TestModule": {"name": "Ljava/lang/String;"},
     }
     stubs = []
@@ -60,10 +60,71 @@ def build(android_jar, destination):
     return-object v0
 .end method
 """
+        if name == "X/02AP":
+            text += """.method public constructor <init>(LX/09sq;LX/05A8;Ljava/lang/String;)V
+    .locals 0
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+    iput-object p1, p0, LX/02AP;->A0v:LX/09sq;
+    iput-object p2, p0, LX/02AP;->A0w:LX/05A8;
+    iput-object p3, p0, LX/02AP;->A1C:Ljava/lang/String;
+    return-void
+.end method
+"""
         if name == "X/014f":
             text = text.replace("invoke-direct {p0}, Ljava/lang/Object;-><init>()V", "invoke-direct {p0}, LX/08Lb;-><init>()V")
         path = destination / (name.replace("/", "_") + ".smali")
         path.write_text(text)
+        stubs.append(path)
+    end_types = {
+        "Content": ".class public interface abstract LX/09sq;\n.super Ljava/lang/Object;\n",
+        "ModelBase": """.class public LX/08Cl;
+.super Ljava/lang/Object;
+.method public constructor <init>(Ljava/lang/String;)V
+    .locals 0
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+    return-void
+.end method
+""",
+        "ModelParent": ".class public LX/08Cj;\n.super LX/08Cl;\n",
+        "Demarcator": """.class public LX/04GQ;
+.super LX/08Cj;
+.field public A0C:Ljava/lang/String;
+.field public A0F:Ljava/lang/String;
+.field public A0G:Ljava/lang/String;
+""",
+        "FeedType": """.class public LX/05A8;
+.super Ljava/lang/Object;
+.field public static A0I:LX/05A8;
+.method public constructor <init>()V
+    .locals 0
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+    return-void
+.end method
+.method static constructor <clinit>()V
+    .locals 1
+    new-instance v0, LX/05A8;
+    invoke-direct {v0}, LX/05A8;-><init>()V
+    sput-object v0, LX/05A8;->A0I:LX/05A8;
+    return-void
+.end method
+""",
+        "DemarcatorContent": """.class public LX/0041;
+.super Ljava/lang/Object;
+.implements LX/09sq;
+.field public A01:LX/04GQ;
+.field public A02:LX/05A8;
+.method public constructor <init>(LX/04GQ;LX/05A8;)V
+    .locals 0
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+    iput-object p1, p0, LX/0041;->A01:LX/04GQ;
+    iput-object p2, p0, LX/0041;->A02:LX/05A8;
+    return-void
+.end method
+""",
+    }
+    for name, source in end_types.items():
+        path = destination / (name + ".smali")
+        path.write_text(source)
         stubs.append(path)
     interface = destination / "Module.smali"
     interface.write_text(""".class public interface abstract LX/0Kel;

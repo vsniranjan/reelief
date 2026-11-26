@@ -47,6 +47,15 @@
     goto :loop
     :finished
     if-eqz v7, :original
+    invoke-virtual {v1}, Ljava/util/ArrayList;->isEmpty()Z
+    move-result v3
+    if-eqz v3, :return_filtered
+    # An empty delivery leaves Instagram's initial local_shimmer row in place.
+    # A real native demarcator replaces that row through the normal adapter path.
+    invoke-static {}, Ldev/niranjan/reelblocker/prototype/SeenPosts457;->caughtUp()LX/02AP;
+    move-result-object v3
+    invoke-virtual {v1, v3}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
+    :return_filtered
     return-object v1
     :try_end
     .catch Ljava/lang/Exception; {:try_start .. :try_end} :failed
@@ -117,4 +126,26 @@
     :failed
     move-exception v4
     return-void
+.end method
+
+# Build the same modern demarcator content type used by the native feed parser.
+# Redex has removed the leaf model constructor; its generated serializers call
+# the public 08Cl(String) ancestor constructor directly after new-instance.
+.method public static caughtUp()LX/02AP;
+    .locals 5
+    new-instance v0, LX/04GQ;
+    const-string v1, "XDTEndOfFeedDemarcator"
+    invoke-direct {v0, v1}, LX/08Cl;-><init>(Ljava/lang/String;)V
+    const-string v1, "reelief_caught_up"
+    iput-object v1, v0, LX/04GQ;->A0C:Ljava/lang/String;
+    const-string v2, "You're all caught up"
+    iput-object v2, v0, LX/04GQ;->A0G:Ljava/lang/String;
+    const-string v2, "New posts from people you follow will appear here. Pull down to refresh."
+    iput-object v2, v0, LX/04GQ;->A0F:Ljava/lang/String;
+    sget-object v2, LX/05A8;->A0I:LX/05A8;
+    new-instance v3, LX/0041;
+    invoke-direct {v3, v0, v2}, LX/0041;-><init>(LX/04GQ;LX/05A8;)V
+    new-instance v4, LX/02AP;
+    invoke-direct {v4, v3, v2, v1}, LX/02AP;-><init>(LX/09sq;LX/05A8;Ljava/lang/String;)V
+    return-object v4
 .end method

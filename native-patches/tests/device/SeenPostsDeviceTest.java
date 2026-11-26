@@ -27,6 +27,17 @@ public final class SeenPostsDeviceTest {
         if (!value) throw new AssertionError(message);
     }
 
+    private static void caughtUp(Object result) throws Exception {
+        List<?> page = (List<?>) result;
+        check(page.size() == 1, "all-seen delivery needs one terminal row, not an empty shimmer delivery");
+        Object item = page.get(0);
+        check("reelief_caught_up".equals(item.getClass().getField("A1C").get(item)), "stable caught-up identity");
+        Object content = item.getClass().getField("A0v").get(item);
+        Object model = content.getClass().getField("A01").get(content);
+        check("You're all caught up".equals(model.getClass().getField("A0G").get(model)), "clear empty-state heading");
+        check(((String) model.getClass().getField("A0F").get(model)).contains("refresh"), "empty state explains refresh");
+    }
+
     public static void main(String[] args) throws Exception {
         Looper.prepareMainLooper();
         MemoryPreferences prefs = new MemoryPreferences();
@@ -53,7 +64,9 @@ public final class SeenPostsDeviceTest {
         List<?> hidden = (List<?>) filter.invoke(null, loader, original);
         check(hidden.size() == 1 && hidden.get(0) == unknownUnit, "seen post removed; non-post unit preserved");
         check(original.size() == 2 && original.get(0) == post, "visible/source list must never mutate");
-        check(((List<?>) filter.invoke(null, loader, Arrays.asList(post))).isEmpty(), "all-seen pages should filter safely");
+        caughtUp(filter.invoke(null, loader, Arrays.asList(post)));
+        List<Object> emptyInput = new ArrayList<>();
+        check(filter.invoke(null, loader, emptyInput) == emptyInput, "genuinely empty native responses remain untouched");
         Object other = make("com.instagram.common.session.UserSession", "userId", "synthetic-b");
         loader.getClass().getField("A03").set(loader, other);
         check(filter.invoke(null, loader, original) == original, "account switch must not share history");
@@ -68,7 +81,7 @@ public final class SeenPostsDeviceTest {
         Object carouselLogger = make("X.014f", "A00", session, "A01", module);
         Method carouselViewed = bridge.getMethod("viewedCarousel", Class.forName("X.08Lb"), Object.class);
         carouselViewed.invoke(null, carouselLogger, carouselMedia);
-        check(((List<?>) filter.invoke(null, loader, carouselPage)).isEmpty(), "native carousel path must mark seen");
+        caughtUp(filter.invoke(null, loader, carouselPage));
         Object child = make("com.instagram.feed.media.Media", "A0C", "789_456", "parent", "123");
         viewed.invoke(null, logger, child, module, "viewed_impression");
         Method persist = SeenPosts.class.getDeclaredMethod("persist");

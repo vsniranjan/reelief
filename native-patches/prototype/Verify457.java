@@ -238,6 +238,13 @@ class Verify457 {
                         && filter.stream().anyMatch(i -> calls(i, SEEN, "beginFollowing"))
                         && filter.stream().anyMatch(i -> calls(i, MEDIA, "A6e")),
                 "Seen filter must be restricted to Following and consult history");
+        require(filter.stream().anyMatch(i -> calls(i, SEEN_BRIDGE, "caughtUp")),
+                "All-filtered pages must replace native initial shimmer with a demarcator");
+        var empty = code(SEEN_BRIDGE, "caughtUp", "LX/02AP;");
+        require(empty.stream().anyMatch(i -> references(i, Opcode.NEW_INSTANCE, "LX/04GQ;"))
+                        && empty.stream().anyMatch(i -> references(i, Opcode.SGET_OBJECT, "LX/05A8;->A0I:LX/05A8;"))
+                        && empty.stream().anyMatch(i -> calls(i, "LX/0041;", "<init>")),
+                "Caught-up content must use the native modern end-of-feed model");
         var viewed = code(SEEN_BRIDGE, "viewed", "V", "LX/06pO;", MEDIA, MODULE, TEXT);
         require(viewed.stream().anyMatch(i -> calls(i, SEEN, "isViewed"))
                         && viewed.stream().anyMatch(i -> calls(i, MEDIA, "A6x"))

@@ -62,3 +62,9 @@ The signed update installed in place on the Android 17 test phone. Android retai
 The requested bulk action returned `marked_all=true` and persisted cutoff `1795698575` (2026-11-26T18:39:35+05:30) for the active Following account using temporary same-signature local instrumentation. A cold Home launch after the action showed no post rows and no loading indicator, with the Home tab and native page host intact. The temporary maintenance package and synthetic runner were then removed. This marks unloaded posts by native publication time; newer posts remain eligible, and unknown publication timestamps fail open.
 
 Signed build: ignored `.local/reelief-seen-457-r4/reelief.apk`, SHA-256 `701768b4e3ffd9e51c03e783c70fe7f4a1078fb343773c01d4cc91a9a1e6bf4a`. Complete real-world route/lifecycle/pagination coverage and the seven-day acceptance period above remain pending.
+
+## Empty-feed shimmer fix — 2026-11-26
+
+The earlier post-count/loading-ID inspection missed a visually persistent skeleton: Instagram retained its native `local_shimmer` adapter item after an all-filtered delivery. A device screenshot confirmed the defect. The bridge now returns a native modern end-of-feed demarcator with stable local identity, title, and refresh guidance whenever filtering empties a page. It preserves the original list and does not change pagination metadata.
+
+All 30 automated tests passed. The expanded ART bridge test passed, including the Redex model constructor hierarchy, native terminal-row identity/copy, unchanged truly empty input, and existing account/visibility/cutoff checks. The signed build passed the output DEX verifier and installed in place. A hardware screenshot and UI dump confirmed one end-of-feed container, the caught-up heading and copy, preserved Stories and navbar, and no skeleton. Native refresh still waits for Instagram's request completion; this fix does not claim faster server responses.

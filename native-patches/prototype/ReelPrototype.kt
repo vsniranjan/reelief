@@ -349,6 +349,13 @@ val hideSeenFollowingPosts = bytecodePatch(name = "Hide seen Following posts 457
             val matches = mutableClassDefBy(owner).fields.count { it.name == name && it.type == type }
             if (matches != 1) throw PatchException("Expected one $owner->$name:$type for seen posts")
         }
+        requireField("LX/04GQ;", "A0C", text)
+        requireField("LX/04GQ;", "A0F", text)
+        requireField("LX/04GQ;", "A0G", text)
+        requireField("LX/05A8;", "A0I", "LX/05A8;")
+        method("LX/08Cl;", "<init>", text)
+        method("LX/0041;", "<init>", "LX/04GQ;", "LX/05A8;")
+        method("LX/02AP;", "<init>", "LX/09sq;", "LX/05A8;", text)
         requireField(loader, "A03", session)
         requireField(loader, "A05", module)
         requireField(logger, "A00", session)
