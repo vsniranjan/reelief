@@ -16,7 +16,7 @@ Reelief uses the supplied outline wordmark, a matching R icon, and black-and-whi
 - **Single-reel viewing:** DM and direct Home-feed sources are allowed; next, previous, auto-advance, and viewer paging are intercepted. Unrecognized sources are blocked.
 - **No Reels tab:** the tab is removed from the navigation list and hidden in the navbar.
 - **Following Home:** Home uses Instagram's native single-page Following feed.
-- **Hide seen posts:** qualified views are remembered locally and excluded from later Following-feed deliveries, including cached pages. Posts stay in place while you scroll. Individual-view history is separate per account and bounded to 5,000 posts / 30 days. An explicit per-account mark-all cutoff can also hide all posts published up to that moment, including unloaded posts. An all-hidden page shows “You're all caught up” with pull-to-refresh guidance. Profiles and DMs are unaffected.
+- **Hide seen posts:** qualified views are remembered locally and excluded from later Following-feed deliveries, including cached pages. Posts stay in place while you scroll. Individual-view history is separate per account and bounded to 5,000 posts / 30 days. An explicit per-account mark-all cutoff can also hide all posts published up to that moment, including unloaded posts. An all-hidden page shows “You're all caught up” without a lingering load-more spinner. Pull down to refresh when needed. Profiles and DMs are unaffected.
 - **Home ad filtering:** sponsored metadata and three dedicated ad-unit formats are filtered from Home responses.
 - **Simple blocking screen:** restricted routes show “Reels are blocked” with a Back action.
 
@@ -26,11 +26,11 @@ Reel limiting stays enabled. The current build has no settings sheet, pause time
 
 This is a **device-tested development prototype**, targeting exactly **Instagram 457.0.0.55.73 / arm64-v8a**. It is not a general-purpose patch for arbitrary Instagram versions. The launcher name is **Reelief**; the package remains `com.instagram.android.reelsblocker` to preserve installed-app identity.
 
-DM playback and swipe resistance have been observed on Android 17. Live ad delivery, populated Following-feed pagination, Home-feed reel playback, and complete navigation/lifecycle coverage still need verification. See the [validation record](native-patches/VALIDATION.md) for evidence and limitations. A shareable [v3.0.0-beta.1 prerelease](https://github.com/vsniranjan/reelief/releases/tag/v3.0.0-beta.1) is available; it is not yet a fully accepted stable release.
+DM playback and swipe resistance have been observed on Android 17. Live ad delivery, populated Following-feed pagination, Home-feed reel playback, and complete navigation/lifecycle coverage still need verification. See the [validation record](native-patches/VALIDATION.md) for evidence and limitations. A shareable [v3.0.0-beta.2 prerelease](https://github.com/vsniranjan/reelief/releases/tag/v3.0.0-beta.2) is available; it is not yet a fully accepted stable release.
 
 ## Download and install
 
-[Download Reelief v3.0.0-beta.1 for arm64 Android](https://github.com/vsniranjan/reelief/releases/download/v3.0.0-beta.1/Reelief-v3.0.0-beta.1-arm64-v8a.apk) · [Release notes and checksum](https://github.com/vsniranjan/reelief/releases/tag/v3.0.0-beta.1)
+[Download Reelief v3.0.0-beta.2 for arm64 Android](https://github.com/vsniranjan/reelief/releases/download/v3.0.0-beta.2/Reelief-v3.0.0-beta.2-arm64-v8a.apk) · [Release notes and checksum](https://github.com/vsniranjan/reelief/releases/tag/v3.0.0-beta.2)
 
 This beta declares Android 9+; testing so far covers Android 17 on a Nothing phone. Download the APK, open it on your phone, allow that browser/file manager to install apps if Android asks, and sign in with your own account. Reelief installs beside stock Instagram and requires no accessibility service. Existing Reelief users should install the APK as an update using the same signing key; uninstalling or clearing data can remove the saved session/history.
 

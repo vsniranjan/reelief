@@ -35,7 +35,7 @@ public final class SeenPostsDeviceTest {
         Object content = item.getClass().getField("A0v").get(item);
         Object model = content.getClass().getField("A01").get(content);
         check("You're all caught up".equals(model.getClass().getField("A0G").get(model)), "clear empty-state heading");
-        check(((String) model.getClass().getField("A0F").get(model)).contains("refresh"), "empty state explains refresh");
+        check("New posts from people you follow will appear here.".equals(model.getClass().getField("A0F").get(model)), "concise empty-state copy");
     }
 
     public static void main(String[] args) throws Exception {
@@ -65,6 +65,23 @@ public final class SeenPostsDeviceTest {
         check(hidden.size() == 1 && hidden.get(0) == unknownUnit, "seen post removed; non-post unit preserved");
         check(original.size() == 2 && original.get(0) == post, "visible/source list must never mutate");
         caughtUp(filter.invoke(null, loader, Arrays.asList(post)));
+        Method suppressFooter = bridge.getMethod("suppressFooter", Object.class);
+        List<?> terminal = (List<?>) filter.invoke(null, loader, Arrays.asList(post));
+        Object adapter = make("X.06fC", "items", terminal);
+        Object controller = make("X.06bG", "A0d", module);
+        Object footer = make("X.06eT", "A00", make("X.TestLazy", "value", adapter),
+                "A02", make("X.TestLazy", "value", controller));
+        check((Boolean) suppressFooter.invoke(null, footer), "caught-up Following footer is hidden");
+        module.getClass().getField("name").set(module, "explore");
+        check(!(Boolean) suppressFooter.invoke(null, footer), "other feed footers remain native");
+        module.getClass().getField("name").set(module, "feed_timeline_following");
+        for (List<?> visible : Arrays.asList(new ArrayList<>(), Arrays.asList(post),
+                Arrays.asList(terminal.get(0), post), Arrays.asList(unknownUnit))) {
+            adapter.getClass().getField("items").set(adapter, visible);
+            check(!(Boolean) suppressFooter.invoke(null, footer), "nonterminal/loading feed remains native");
+        }
+        check(!(Boolean) suppressFooter.invoke(null, new Object()), "other loader implementations unaffected");
+        check(!(Boolean) suppressFooter.invoke(null, make("X.06eT")), "uninitialized footer fails open");
         List<Object> emptyInput = new ArrayList<>();
         check(filter.invoke(null, loader, emptyInput) == emptyInput, "genuinely empty native responses remain untouched");
         Object other = make("com.instagram.common.session.UserSession", "userId", "synthetic-b");

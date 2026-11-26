@@ -387,6 +387,23 @@ val hideSeenFollowingPosts = bytecodePatch(name = "Hide seen Following posts 457
             move-object/16 p15, v0
         """.trimIndent())
 
+        requireField("LX/06eT;", "A00", "LX/0jtN;")
+        requireField("LX/06eT;", "A02", "LX/0jtN;")
+        requireField("LX/06bG;", "A0d", module)
+        exactMethod("LX/06fC;", "A1G", list)
+        exactMethod("LX/02AP;", "A0D", text)
+        val footer = exactMethod("LX/04Ue;", "A01", "Z", "LX/1ABn;")
+        if (footer.implementation!!.registerCount != 3 || footer.implementation!!.instructions.none {
+                (it as? ReferenceInstruction)?.reference.toString() == "LX/1ABn;->isLoading()Z"
+            }) throw PatchException("Load-more visibility anchor changed")
+        footer.addInstructionsWithLabels(0, """
+            invoke-static {p0}, $seenBridge->suppressFooter(Ljava/lang/Object;)Z
+            move-result v0
+            if-eqz v0, :native_footer
+            const/4 v0, 0x0
+            return v0
+        """.trimIndent(), ExternalLabel("native_footer", footer.implementation!!.instructions.first()))
+
         requireField("LX/014f;", "A00", session)
         requireField("LX/014f;", "A01", module)
         val carouselViewed = method("LX/08Lb;", "A02", "Ljava/lang/Object;", "J", "Ljava/lang/Object;")

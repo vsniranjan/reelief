@@ -140,7 +140,7 @@
     iput-object v1, v0, LX/04GQ;->A0C:Ljava/lang/String;
     const-string v2, "You're all caught up"
     iput-object v2, v0, LX/04GQ;->A0G:Ljava/lang/String;
-    const-string v2, "New posts from people you follow will appear here. Pull down to refresh."
+    const-string v2, "New posts from people you follow will appear here."
     iput-object v2, v0, LX/04GQ;->A0F:Ljava/lang/String;
     sget-object v2, LX/05A8;->A0I:LX/05A8;
     new-instance v3, LX/0041;
@@ -148,4 +148,52 @@
     new-instance v4, LX/02AP;
     invoke-direct {v4, v3, v2, v1}, LX/02AP;-><init>(LX/09sq;LX/05A8;Ljava/lang/String;)V
     return-object v4
+.end method
+
+# Hide only the load-more presentation for this adapter's local terminal marker.
+# Native requests, cursors and the separate pull-to-refresh state remain untouched.
+.method public static suppressFooter(Ljava/lang/Object;)Z
+    .locals 3
+    :try_start_footer
+    instance-of v0, p0, LX/06eT;
+    if-eqz v0, :show_footer
+    check-cast p0, LX/06eT;
+    iget-object v0, p0, LX/06eT;->A02:LX/0jtN;
+    invoke-interface {v0}, LX/0jtN;->getValue()Ljava/lang/Object;
+    move-result-object v0
+    check-cast v0, LX/06bG;
+    iget-object v0, v0, LX/06bG;->A0d:LX/0Kel;
+    invoke-interface {v0}, LX/0Kel;->getModuleName()Ljava/lang/String;
+    move-result-object v0
+    invoke-static {v0}, Ldev/niranjan/reelblocker/prototype/SeenPosts;->isFollowing(Ljava/lang/String;)Z
+    move-result v0
+    if-eqz v0, :show_footer
+    iget-object v0, p0, LX/06eT;->A00:LX/0jtN;
+    invoke-interface {v0}, LX/0jtN;->getValue()Ljava/lang/Object;
+    move-result-object v0
+    check-cast v0, LX/06fC;
+    invoke-virtual {v0}, LX/06fC;->A1G()Ljava/util/List;
+    move-result-object v0
+    invoke-interface {v0}, Ljava/util/List;->size()I
+    move-result v1
+    if-eqz v1, :show_footer
+    add-int/lit8 v1, v1, -0x1
+    invoke-interface {v0, v1}, Ljava/util/List;->get(I)Ljava/lang/Object;
+    move-result-object v0
+    instance-of v1, v0, LX/02AP;
+    if-eqz v1, :show_footer
+    check-cast v0, LX/02AP;
+    invoke-virtual {v0}, LX/02AP;->A0D()Ljava/lang/String;
+    move-result-object v0
+    const-string v1, "reelief_caught_up"
+    invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v0
+    return v0
+    :try_end_footer
+    .catch Ljava/lang/Exception; {:try_start_footer .. :try_end_footer} :footer_failed
+    :footer_failed
+    move-exception v0
+    :show_footer
+    const/4 v0, 0x0
+    return v0
 .end method

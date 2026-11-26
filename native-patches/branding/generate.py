@@ -28,6 +28,10 @@ def generate():
     wordmark = paths[0].get("d")
     for name, color in (("wordmark", "#000000"), ("wordmark-night", "#FFFFFF")):
         (BUNDLE / f"{name}.xml").write_text(vector(wordmark, 94.5, 30, 1374, 437, color))
+    # Android 12+ fixes branding-image bounds; scale the ink inside that canvas.
+    splash_group = 'android:scaleX="0.5" android:scaleY="0.5" android:pivotX="687" android:pivotY="218.5"'
+    for name, color in (("splash-wordmark", "#000000"), ("splash-wordmark-night", "#FFFFFF")):
+        (BUNDLE / f"{name}.xml").write_text(vector(wordmark, 94.5, 30, 1374, 437, color, splash_group))
     group = 'android:scaleX="0.76" android:scaleY="0.76" android:pivotX="54" android:pivotY="54"'
     (BUNDLE / "launcher-foreground.xml").write_text(vector(SYMBOL, 108, 108, 108, 108, "#FFFFFF", group))
     (BUNDLE / "launcher-monochrome.xml").write_text(vector(SYMBOL, 108, 108, 108, 108, "#000000", group))

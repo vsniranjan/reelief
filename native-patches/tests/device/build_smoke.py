@@ -19,6 +19,10 @@ def build(android_jar, destination):
         "com/instagram/feed/media/Media": {"A0C": "Ljava/lang/String;", "parent": "Ljava/lang/String;", "published": "Ljava/lang/Long;"},
         "X/00u4": {"A03": "Lcom/instagram/common/session/UserSession;", "A05": "LX/0Kel;"},
         "X/08Lb": {},
+        "X/06eT": {"A00": "LX/0jtN;", "A02": "LX/0jtN;"},
+        "X/06bG": {"A0d": "LX/0Kel;"},
+        "X/06fC": {"items": "Ljava/util/List;"},
+        "X/TestLazy": {"value": "Ljava/lang/Object;"},
         "X/014f": {"A00": "Lcom/instagram/common/session/UserSession;", "A01": "LX/0Kel;"},
         "X/06pO": {"A00": "Lcom/instagram/common/session/UserSession;"},
         "X/02AP": {"A0y": "Lcom/instagram/feed/media/Media;", "A1C": "Ljava/lang/String;", "A0v": "LX/09sq;", "A0w": "LX/05A8;"},
@@ -31,6 +35,8 @@ def build(android_jar, destination):
             text = text.replace(".super Ljava/lang/Object;", ".super LX/08Lb;")
         if name == "X/TestModule":
             text += ".implements LX/0Kel;\n"
+        if name == "X/TestLazy":
+            text += ".implements LX/0jtN;\n"
         for field, field_type in fields.items():
             text += f".field public {field}:{field_type}\n"
         text += """.method public constructor <init>()V
@@ -70,12 +76,26 @@ def build(android_jar, destination):
     return-void
 .end method
 """
+        extra = {
+            "X/TestLazy": ("getValue", "Ljava/lang/Object;", "value"),
+            "X/06fC": ("A1G", "Ljava/util/List;", "items"),
+            "X/02AP": ("A0D", "Ljava/lang/String;", "A1C"),
+        }
+        if name in extra:
+            method, result, field = extra[name]
+            text += f""".method public {method}(){result}
+    .locals 1
+    iget-object v0, p0, L{name};->{field}:{result}
+    return-object v0
+.end method
+"""
         if name == "X/014f":
             text = text.replace("invoke-direct {p0}, Ljava/lang/Object;-><init>()V", "invoke-direct {p0}, LX/08Lb;-><init>()V")
         path = destination / (name.replace("/", "_") + ".smali")
         path.write_text(text)
         stubs.append(path)
     end_types = {
+        "Lazy": ".class public interface abstract LX/0jtN;\n.super Ljava/lang/Object;\n.method public abstract getValue()Ljava/lang/Object;\n.end method\n",
         "Content": ".class public interface abstract LX/09sq;\n.super Ljava/lang/Object;\n",
         "ModelBase": """.class public LX/08Cl;
 .super Ljava/lang/Object;

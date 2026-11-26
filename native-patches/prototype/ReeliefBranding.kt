@@ -157,6 +157,13 @@ val reeliefBranding = resourcePatch(name = "Reelief branding 457") {
             }
         }
 
+        // Reuse the existing splash-only resource ID; the header wordmark is independent.
+        for (file in files.filter { it.nameWithoutExtension == "from_meta_gradient_padded" }) {
+            file.delete()
+        }
+        write("res/drawable-v31/from_meta_gradient_padded.xml", asset("splash-wordmark.xml"))
+        write("res/drawable-night-v31/from_meta_gradient_padded.xml", asset("splash-wordmark-night.xml"))
+
         // Use the native splash structure with Reelief assets in every configuration.
         // This keeps the existing background and system insets while replacing logos.
         for (file in files.filter { it.name == "styles.xml" && it.parentFile.name.startsWith("values") }) {
@@ -170,7 +177,7 @@ val reeliefBranding = resourcePatch(name = "Reelief branding 457") {
                             if (item.textContent.contains("instagram")) item.textContent = "@drawable/instagram"
                         }
                         "android:windowSplashScreenBrandingImage" -> {
-                            if (item.textContent.contains("meta")) item.textContent = "@drawable/instagram_wordmark_ig_wordmark_r3_finalize_v1"
+                            item.textContent = "@drawable/from_meta_gradient_padded"
                         }
                     }
                 }
@@ -182,7 +189,7 @@ val reeliefBranding = resourcePatch(name = "Reelief branding 457") {
                 <layer-list xmlns:android="http://schemas.android.com/apk/res/android" android:opacity="opaque">
                     <item android:drawable="@color/ig_splash_screen_background"/>
                     <item android:gravity="center" android:width="96dp" android:height="96dp" android:drawable="@drawable/instagram"/>
-                    <item android:gravity="bottom|center_horizontal" android:bottom="48dp" android:width="126dp" android:height="40dp" android:drawable="@drawable/instagram_wordmark_ig_wordmark_r3_finalize_v1"/>
+                    <item android:gravity="bottom|center_horizontal" android:bottom="48dp" android:width="63dp" android:height="20dp" android:drawable="@drawable/instagram_wordmark_ig_wordmark_r3_finalize_v1"/>
                 </layer-list>
             """.trimIndent())
         }

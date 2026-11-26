@@ -46,7 +46,7 @@ class Verify457 {
 
     Verify457(File apk) throws Exception {
         var archive = DexFileFactory.loadDexContainer(apk, Opcodes.getDefault());
-        Set<String> checked = Set.of("LX/0XUW;", "LX/0XUt;", "Ldev/niranjan/reelblocker/prototype/BrandingLabels;", "Ldev/niranjan/reelblocker/prototype/BrandingText;", "LX/08Lb;", SEEN_BRIDGE, SEEN, HISTORY, "LX/00u4;", "LX/06pO;", UI, PANEL, ADS, BRIDGE, PREFERENCES, FEED_ITEM, "LX/03di;", "LX/01Za;", "LX/02yd;", "LX/0Spy;",
+        Set<String> checked = Set.of("LX/04Ue;", "LX/0XUW;", "LX/0XUt;", "Ldev/niranjan/reelblocker/prototype/BrandingLabels;", "Ldev/niranjan/reelblocker/prototype/BrandingText;", "LX/08Lb;", SEEN_BRIDGE, SEEN, HISTORY, "LX/00u4;", "LX/06pO;", UI, PANEL, ADS, BRIDGE, PREFERENCES, FEED_ITEM, "LX/03di;", "LX/01Za;", "LX/02yd;", "LX/0Spy;",
                 "LX/0AHC;", "LX/00zK;", "LX/01yW;", "LX/0AHG;", "LX/0CBZ;",
                 "LX/06Fz;", HOME, "LX/0E24;");
         for (String dex : archive.getDexEntryNames()) {
@@ -240,6 +240,13 @@ class Verify457 {
                 "Seen filter must be restricted to Following and consult history");
         require(filter.stream().anyMatch(i -> calls(i, SEEN_BRIDGE, "caughtUp")),
                 "All-filtered pages must replace native initial shimmer with a demarcator");
+        require(calls(code("LX/04Ue;", "A01", "Z", "LX/1ABn;").get(0),
+                        SEEN_BRIDGE, "suppressFooter"), "Missing caught-up footer visibility guard");
+        var footer = code(SEEN_BRIDGE, "suppressFooter", "Z", "Ljava/lang/Object;");
+        require(footer.stream().anyMatch(i -> calls(i, SEEN, "isFollowing"))
+                        && footer.stream().anyMatch(i -> calls(i, "LX/06fC;", "A1G"))
+                        && footer.stream().anyMatch(i -> calls(i, "LX/02AP;", "A0D")),
+                "Footer guard must inspect the current Following adapter's terminal item");
         var empty = code(SEEN_BRIDGE, "caughtUp", "LX/02AP;");
         require(empty.stream().anyMatch(i -> references(i, Opcode.NEW_INSTANCE, "LX/04GQ;"))
                         && empty.stream().anyMatch(i -> references(i, Opcode.SGET_OBJECT, "LX/05A8;->A0I:LX/05A8;"))
