@@ -1,0 +1,98 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only
+"""Build an opt-in ART smoke test with synthetic types. Never reads or installs Instagram."""
+import argparse
+from pathlib import Path
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def build(android_jar, destination):
+    destination.mkdir(parents=True, exist_ok=False)
+    classes, dex = destination / "classes", destination / "dex"
+    classes.mkdir()
+    dex.mkdir()
+    definitions = {
+        "com/instagram/common/session/UserSession": {"userId": "Ljava/lang/String;"},
+        "com/instagram/feed/media/Media": {"A0C": "Ljava/lang/String;", "parent": "Ljava/lang/String;", "published": "Ljava/lang/Long;"},
+        "X/00u4": {"A03": "Lcom/instagram/common/session/UserSession;", "A05": "LX/0Kel;"},
+        "X/08Lb": {},
+        "X/014f": {"A00": "Lcom/instagram/common/session/UserSession;", "A01": "LX/0Kel;"},
+        "X/06pO": {"A00": "Lcom/instagram/common/session/UserSession;"},
+        "X/02AP": {"A0y": "Lcom/instagram/feed/media/Media;"},
+        "X/TestModule": {"name": "Ljava/lang/String;"},
+    }
+    stubs = []
+    for name, fields in definitions.items():
+        text = f".class public L{name};\n.super Ljava/lang/Object;\n"
+        if name == "X/014f":
+            text = text.replace(".super Ljava/lang/Object;", ".super LX/08Lb;")
+        if name == "X/TestModule":
+            text += ".implements LX/0Kel;\n"
+        for field, field_type in fields.items():
+            text += f".field public {field}:{field_type}\n"
+        text += """.method public constructor <init>()V
+    .locals 0
+    invoke-direct {p0}, Ljava/lang/Object;-><init>()V
+    return-void
+.end method
+"""
+        if name == "com/instagram/feed/media/Media":
+            text += """.method public A6x()Ljava/lang/String;
+    .locals 1
+    iget-object v0, p0, Lcom/instagram/feed/media/Media;->parent:Ljava/lang/String;
+    return-object v0
+.end method
+"""
+        if name == "com/instagram/feed/media/Media":
+            text += """.method public A6e()Ljava/lang/Long;
+    .locals 1
+    iget-object v0, p0, Lcom/instagram/feed/media/Media;->published:Ljava/lang/Long;
+    return-object v0
+.end method
+"""
+        if name == "X/TestModule":
+            text += """.method public getModuleName()Ljava/lang/String;
+    .locals 1
+    iget-object v0, p0, LX/TestModule;->name:Ljava/lang/String;
+    return-object v0
+.end method
+"""
+        if name == "X/014f":
+            text = text.replace("invoke-direct {p0}, Ljava/lang/Object;-><init>()V", "invoke-direct {p0}, LX/08Lb;-><init>()V")
+        path = destination / (name.replace("/", "_") + ".smali")
+        path.write_text(text)
+        stubs.append(path)
+    interface = destination / "Module.smali"
+    interface.write_text(""".class public interface abstract LX/0Kel;
+.super Ljava/lang/Object;
+.method public abstract getModuleName()Ljava/lang/String;
+.end method
+""")
+    stubs.append(interface)
+    morphe = ROOT / ".cache/tools/morphe-desktop-2.2.0-all.jar"
+    subprocess.run(["javac", "--release", "8", "-cp", str(android_jar), "-d", str(classes),
+                    str(ROOT / "prototype/SeenPostHistory.java"), str(ROOT / "prototype/SeenPosts.java"),
+                    str(ROOT / "tests/device/SeenPostsDeviceTest.java")], check=True)
+    subprocess.run(["jar", "--create", "--file", str(destination / "test-classes.jar"), "-C", str(classes), "."], check=True)
+    subprocess.run(["java", "-cp", str(morphe), str(ROOT / "prototype/AssembleExtension.java"),
+                    str(destination / "stubs.dex"), str(ROOT / "prototype/SeenPosts457.smali"),
+                    *map(str, stubs)], check=True)
+    subprocess.run([str(ROOT / ".cache/tools/android/android-37.0/d8"), "--min-api", "28", "--lib", str(android_jar),
+                    "--output", str(dex), str(destination / "test-classes.jar"), str(destination / "stubs.dex")], check=True)
+    subprocess.run(["jar", "--create", "--file", str(destination / "seen-smoke.jar"), "-C", str(dex), "."], check=True)
+    print(destination / "seen-smoke.jar")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--android-jar", type=Path, required=True)
+    parser.add_argument("--destination", type=Path, required=True)
+    args = parser.parse_args()
+    try:
+        build(args.android_jar.resolve(), args.destination.resolve())
+    except (OSError, subprocess.CalledProcessError) as error:
+        print(f"Device test build failed: {error}", file=sys.stderr)
+        sys.exit(1)

@@ -1,0 +1,120 @@
+# SPDX-License-Identifier: GPL-3.0-only
+.class public final Ldev/niranjan/reelblocker/prototype/SeenPosts457;
+.super Ljava/lang/Object;
+
+# Only filter newly delivered Following items, including native cache delivery.
+# Keep response cursors, end markers and non-post units under Instagram's control.
+.method public static filter(LX/00u4;Ljava/util/List;)Ljava/util/List;
+    .locals 9
+    :try_start
+    if-eqz p1, :original
+    iget-object v0, p0, LX/00u4;->A05:LX/0Kel;
+    invoke-interface {v0}, LX/0Kel;->getModuleName()Ljava/lang/String;
+    move-result-object v0
+    invoke-static {v0}, Ldev/niranjan/reelblocker/prototype/SeenPosts;->isFollowing(Ljava/lang/String;)Z
+    move-result v0
+    if-eqz v0, :original
+    iget-object v0, p0, LX/00u4;->A03:Lcom/instagram/common/session/UserSession;
+    iget-object v0, v0, Lcom/instagram/common/session/UserSession;->userId:Ljava/lang/String;
+    invoke-static {v0}, Ldev/niranjan/reelblocker/prototype/SeenPosts;->beginFollowing(Ljava/lang/String;)V
+    new-instance v1, Ljava/util/ArrayList;
+    invoke-direct {v1}, Ljava/util/ArrayList;-><init>()V
+    invoke-interface {p1}, Ljava/util/List;->iterator()Ljava/util/Iterator;
+    move-result-object v2
+    const/4 v7, 0x0
+    :loop
+    invoke-interface {v2}, Ljava/util/Iterator;->hasNext()Z
+    move-result v3
+    if-eqz v3, :finished
+    invoke-interface {v2}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+    move-result-object v3
+    instance-of v4, v3, LX/02AP;
+    if-eqz v4, :keep
+    move-object v4, v3
+    check-cast v4, LX/02AP;
+    iget-object v4, v4, LX/02AP;->A0y:Lcom/instagram/feed/media/Media;
+    if-eqz v4, :keep
+    iget-object v5, v4, Lcom/instagram/feed/media/Media;->A0C:Ljava/lang/String;
+    invoke-virtual {v4}, Lcom/instagram/feed/media/Media;->A6e()Ljava/lang/Long;
+    move-result-object v4
+    invoke-static {v0, v5, v4}, Ldev/niranjan/reelblocker/prototype/SeenPosts;->keep(Ljava/lang/String;Ljava/lang/String;Ljava/lang/Long;)Z
+    move-result v6
+    if-nez v6, :keep
+    const/4 v7, 0x1
+    goto :loop
+    :keep
+    invoke-virtual {v1, v3}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
+    goto :loop
+    :finished
+    if-eqz v7, :original
+    return-object v1
+    :try_end
+    .catch Ljava/lang/Exception; {:try_start .. :try_end} :failed
+    :failed
+    move-exception v8
+    :original
+    return-object p1
+.end method
+
+# Hooked before sampling/analytics work, only for a qualified viewed impression.
+.method public static viewed(LX/06pO;Lcom/instagram/feed/media/Media;LX/0Kel;Ljava/lang/String;)V
+    .locals 4
+    :try_start
+    if-eqz p1, :done
+    if-eqz p2, :done
+    invoke-interface {p2}, LX/0Kel;->getModuleName()Ljava/lang/String;
+    move-result-object v2
+    invoke-static {v2, p3}, Ldev/niranjan/reelblocker/prototype/SeenPosts;->isViewed(Ljava/lang/String;Ljava/lang/String;)Z
+    move-result v3
+    if-eqz v3, :done
+    iget-object v0, p0, LX/06pO;->A00:Lcom/instagram/common/session/UserSession;
+    iget-object v0, v0, Lcom/instagram/common/session/UserSession;->userId:Ljava/lang/String;
+    # A viewed carousel slide belongs to its parent post, not a separate feed item.
+    invoke-virtual {p1}, Lcom/instagram/feed/media/Media;->A6x()Ljava/lang/String;
+    move-result-object v1
+    if-nez v1, :record
+    iget-object v1, p1, Lcom/instagram/feed/media/Media;->A0C:Ljava/lang/String;
+    :record
+    invoke-static {v0, v1, v2, p3}, Ldev/niranjan/reelblocker/prototype/SeenPosts;->markViewed(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+    :try_end
+    .catch Ljava/lang/Exception; {:try_start .. :try_end} :failed
+    :done
+    return-void
+    :failed
+    move-exception v3
+    return-void
+.end method
+
+# Carousel container impressions bypass the standard 06pO builders entirely.
+.method public static viewedCarousel(LX/08Lb;Ljava/lang/Object;)V
+    .locals 5
+    :try_start
+    instance-of v0, p0, LX/014f;
+    if-eqz v0, :done
+    instance-of v0, p1, Lcom/instagram/feed/media/Media;
+    if-eqz v0, :done
+    check-cast p0, LX/014f;
+    check-cast p1, Lcom/instagram/feed/media/Media;
+    iget-object v0, p0, LX/014f;->A00:Lcom/instagram/common/session/UserSession;
+    iget-object v0, v0, Lcom/instagram/common/session/UserSession;->userId:Ljava/lang/String;
+    iget-object v2, p0, LX/014f;->A01:LX/0Kel;
+    invoke-interface {v2}, LX/0Kel;->getModuleName()Ljava/lang/String;
+    move-result-object v2
+    const-string v3, "viewed_impression"
+    invoke-static {v2, v3}, Ldev/niranjan/reelblocker/prototype/SeenPosts;->isViewed(Ljava/lang/String;Ljava/lang/String;)Z
+    move-result v4
+    if-eqz v4, :done
+    invoke-virtual {p1}, Lcom/instagram/feed/media/Media;->A6x()Ljava/lang/String;
+    move-result-object v1
+    if-nez v1, :record
+    iget-object v1, p1, Lcom/instagram/feed/media/Media;->A0C:Ljava/lang/String;
+    :record
+    invoke-static {v0, v1, v2, v3}, Ldev/niranjan/reelblocker/prototype/SeenPosts;->markViewed(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+    :try_end
+    .catch Ljava/lang/Exception; {:try_start .. :try_end} :failed
+    :done
+    return-void
+    :failed
+    move-exception v4
+    return-void
+.end method

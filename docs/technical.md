@@ -13,6 +13,9 @@
 | `native-patches/prototype/BlockedFragment457.smali` | Native blocked fragment and configuration/bundle source guards |
 | `native-patches/prototype/ReeliefBridge457.smali` | Native Following-feed enum bridge |
 | `native-patches/prototype/HomeAdFilter457.smali` | Home response item classification |
+| `native-patches/prototype/SeenPostHistory.java` | Account-scoped, bounded history of viewed post digests |
+| `native-patches/prototype/SeenPosts.java` | Private persistence and qualified-view policy adapter |
+| `native-patches/prototype/SeenPosts457.smali` | Native Following delivery and viewed-impression bridges |
 | `native-patches/prototype/ReeliefPreferences.java` | Internal preference initialization; preserves earlier installed values |
 | `native-patches/prototype/Verify457.java` | Independent inspection of generated DEX hooks |
 | `native-patches/tests/` | Preparation and synthetic bytecode discovery tests |
@@ -35,6 +38,18 @@ Home uses Instagram's native one-page switcher with Following selected before pa
 
 Home ad filtering runs immediately after an item is parsed and before Instagram's existing null-item guard. Sponsored metadata and three dedicated ad-unit fields cause the filter to return null. This scope does not imply filtering Stories, Explore, DMs, or every advertising format.
 
+## Hiding viewed posts
+
+The `Hide seen Following posts 457` patch filters only the incoming page argument of `LX/00u4;->A08`, Instagram's Home loader. The existing adapter list is not mutated. This covers both network and native cache delivery and preserves non-post feed units and response pagination metadata. Filtering is restricted to the exact `feed_timeline_following` module.
+
+`LX/08Lb;->A02` records the native carousel-container view path through `LX/014f;`. `LX/06pO;->A0C` and `A0D` forward their media, session, module, and event before analytics sampling. Only `viewed_impression` qualifies; ordinary impressions, sub-impressions, and other surfaces do not. An item must also have been delivered through the Following filter for that same account. Carousel child views use the native parent ID, with the media's strong ID as fallback. Native bridge exceptions return the original page or skip recording.
+
+The history stores SHA-256 digests of account plus canonical post ID and the first viewed timestamp, with no post contents or raw IDs in persisted state. It retains at most 5,000 entries across accounts for 30 days. Duplicate callbacks are idempotent; older entries expire or are evicted. Missing identity, invalid timestamps, oversized/corrupt state, and unavailable storage fail open. Views are coalesced into asynchronous private SharedPreferences writes with a one-second delay, so an abrupt process kill can lose the most recent unflushed views. History begins after installing this feature and is local to that installation.
+
+An explicit `SeenPosts.markAllSeen` maintenance action persists an inclusive publication-time cutoff for the last active Following account. Delivery reads native `Media.A6e()` (`taken_at`, epoch seconds), so old posts do not have to be downloaded or individually visited to be hidden. This cutoff remains separate from the expiring individual-view history. It never applies automatically to a new install or another account. Missing/invalid publication times fail open. The active account pointer is stored as a digest, and the action is available only inside the app process (for example, same-signature local instrumentation); no exported provider or remote command endpoint is added.
+
+The feed is filtered on delivery, not while an existing page remains on screen. Returning to an already open screen need not trigger a delivery; pull to refresh applies the history. Native pagination and end-of-feed presentation remain Instagram's responsibility. Profile and DM lists are never filtered.
+
 ## Stored state and UI
 
 A non-exported content provider initializes private preferences at startup. Existing `hide_reels_tab`, `following_only`, and `hide_home_ads` values remain readable for installed prototypes, defaulting to true. Reel limiting always returns true, regardless of older `limit_reels` values. The unused settings sheet and its bridge have been removed; there are no preference writers in the current UI.
@@ -43,6 +58,6 @@ A non-exported content provider initializes private preferences at startup. Exis
 
 The clone patch changes package identity, declared permissions, provider authorities, and exact matching string references. The launcher alias displays Reelief while the application label retains its resource reference; a literal application label caused a first-run Android 17 crash.
 
-The build script checks the exact development assembly digest and Morphe jar digest, requires exactly the four expected patches to succeed, checks package/label metadata, and independently verifies generated DEX before signing. The production input allowlist is still empty: the development assembly pin does not grant general input approval.
+The build script checks the exact development assembly digest and Morphe jar digest, requires exactly the four expected patches to succeed, checks package/label metadata, and independently verifies generated DEX before signing. The seen-post patch separately verifies native field/signature anchors and its output delivery/view hooks. The production input allowlist is still empty: the development assembly pin does not grant general input approval.
 
 APKs, tool caches, capture receipts, decompiled third-party material, and signing keys stay outside Git. See the [build guide](../native-patches/README.md) and [validation record](../native-patches/VALIDATION.md).

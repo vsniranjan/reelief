@@ -21,11 +21,12 @@ verify_hash 5ca0320ee05481df1ae3afd2f003bba3ff994d11d1f66ae48811ced71355e4fe "$m
 mkdir "$out"
 mkdir -p "$out/classes" "$out/extension" "$out/bundle/extensions"
 javac --release 8 -classpath "$REEL_ANDROID_JAR" -d "$out/classes" \
-    "$root/prototype/PrototypeUi.java" "$root/prototype/ReeliefPreferences.java"
+    "$root/prototype/PrototypeUi.java" "$root/prototype/ReeliefPreferences.java" \
+    "$root/prototype/SeenPostHistory.java" "$root/prototype/SeenPosts.java"
 jar --create --file "$out/extension-classes.jar" -C "$out/classes" .
 java --class-path "$morphe" "$root/prototype/AssembleExtension.java" \
     "$out/bridges.dex" "$root/prototype/BlockedFragment457.smali" "$root/prototype/HomeAdFilter457.smali" \
-    "$root/prototype/ReeliefBridge457.smali"
+    "$root/prototype/ReeliefBridge457.smali" "$root/prototype/SeenPosts457.smali"
 "$build_tools/d8" --min-api 28 --lib "$REEL_ANDROID_JAR" --output "$out/extension" \
     "$out/extension-classes.jar" "$out/bridges.dex"
 cp "$out/extension/classes.dex" "$out/bundle/extensions/prototype.mpe"
@@ -35,7 +36,7 @@ java -cp "$morphe:$REEL_KOTLIN_LIBS/*" org.jetbrains.kotlin.cli.jvm.K2JVMCompile
 jar --create --file "$out/reel-blocker.mpp" -C "$out/bundle" .
 java -Xmx4g -jar "$morphe" patch --exclusive -p "$out/reel-blocker.mpp" \
     -e "Reel Blocker clone" -e "Reels 457 entry prototype" -e "Following-only Home 457" \
-    -e "Home feed ads 457" \
+    -e "Home feed ads 457" -e "Hide seen Following posts 457" \
     --unsigned --bytecode-mode FULL \
     -t "$out/tmp" -r "$out/report.json" -o "$out/result-unsigned.apk" "$input"
 
@@ -45,7 +46,7 @@ import sys
 
 with open(sys.argv[1]) as report:
     result = json.load(report)
-expected = {"Reel Blocker clone", "Reels 457 entry prototype", "Following-only Home 457", "Home feed ads 457"}
+expected = {"Reel Blocker clone", "Reels 457 entry prototype", "Following-only Home 457", "Home feed ads 457", "Hide seen Following posts 457"}
 if (not result["success"] or result["failedPatches"]
         or set(result["appliedPatches"]) != expected):
     raise SystemExit("The patch report does not contain exactly the required successful patches")

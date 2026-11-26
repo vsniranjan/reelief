@@ -52,3 +52,13 @@ Record exact input/output digests, tool versions, hook matches, device/Android v
 All 23 preparation and synthetic bytecode tests passed with the pinned JADX dependency present. The cleaned patch compiled and applied exactly the four expected patches to the pinned development assembly. Package identity, resource-backed application label, Reelief launcher label, and independent generated DEX verification passed. The unsigned output SHA-256 is `1cdf1f89940e4c2dd47c2700d603d64aa4187902a4d614f89cd3e53ecaedd23f`.
 
 The build still emits deprecation warnings for the pinned Morphe API. No signed installation or new runtime device checks were performed during this cleanup; the remaining acceptance checks above still apply.
+
+## Seen-post hiding and bulk cutoff — 2026-11-26
+
+All 30 preparation, synthetic DEX, and seen-history tests passed. The five-patch build passed package/label checks and independent generated DEX verification. An opt-in app_process test ran the actual smali bridges on Android ART with synthetic accounts/media, covering qualified views, carousel recording, account/module isolation, non-post units, immutable input lists, all-seen pages, persisted history, publication cutoffs, and fail-open cases.
+
+The signed update installed in place on the Android 17 test phone. Android retained firstInstallTime `2026-11-26 13:56:00`; the signed-in Home remained available. The user confirmed that viewed posts disappear correctly. Native carousel-container tracking was also added because that path can bypass the standard impression builders.
+
+The requested bulk action returned `marked_all=true` and persisted cutoff `1795698575` (2026-11-26T18:39:35+05:30) for the active Following account using temporary same-signature local instrumentation. A cold Home launch after the action showed no post rows and no loading indicator, with the Home tab and native page host intact. The temporary maintenance package and synthetic runner were then removed. This marks unloaded posts by native publication time; newer posts remain eligible, and unknown publication timestamps fail open.
+
+Signed build: ignored `.local/reelief-seen-457-r4/reelief.apk`, SHA-256 `701768b4e3ffd9e51c03e783c70fe7f4a1078fb343773c01d4cc91a9a1e6bf4a`. Complete real-world route/lifecycle/pagination coverage and the seven-day acceptance period above remain pending.

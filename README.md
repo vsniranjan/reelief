@@ -9,6 +9,7 @@ Reelief runs beside stock Instagram as a separate app. It uses Instagram's own i
 - **Single-reel viewing:** DM and direct Home-feed sources are allowed; next, previous, auto-advance, and viewer paging are intercepted. Unrecognized sources are blocked.
 - **No Reels tab:** the tab is removed from the navigation list and hidden in the navbar.
 - **Following Home:** Home uses Instagram's native single-page Following feed.
+- **Hide seen posts:** qualified views are remembered locally and excluded from later Following-feed deliveries, including cached pages. Posts stay in place while you scroll. Individual-view history is separate per account and bounded to 5,000 posts / 30 days. An explicit per-account mark-all cutoff can also hide all posts published up to that moment, including unloaded posts. Profiles and DMs are unaffected.
 - **Home ad filtering:** sponsored metadata and three dedicated ad-unit formats are filtered from Home responses.
 - **Simple blocking screen:** restricted routes show “Reels are blocked” with a Back action.
 

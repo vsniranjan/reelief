@@ -34,13 +34,19 @@ class Verify457 {
     private static final String PREFERENCES = "Ldev/niranjan/reelblocker/prototype/ReeliefPreferences;";
     private static final String ADS = "Ldev/niranjan/reelblocker/prototype/HomeAdFilter457;";
     private static final String FEED_ITEM = "LX/02AP;";
+    private static final String SEEN_BRIDGE = "Ldev/niranjan/reelblocker/prototype/SeenPosts457;";
+    private static final String SEEN = "Ldev/niranjan/reelblocker/prototype/SeenPosts;";
+    private static final String HISTORY = "Ldev/niranjan/reelblocker/prototype/SeenPostHistory;";
+    private static final String MEDIA = "Lcom/instagram/feed/media/Media;";
+    private static final String MODULE = "LX/0Kel;";
+    private static final String TEXT = "Ljava/lang/String;";
     private static final String FOLLOWING = "LX/03cv;->A0E:LX/03cv;";
 
     private final Map<String, ClassDef> classes = new HashMap<>();
 
     Verify457(File apk) throws Exception {
         var archive = DexFileFactory.loadDexContainer(apk, Opcodes.getDefault());
-        Set<String> checked = Set.of(UI, PANEL, ADS, BRIDGE, PREFERENCES, FEED_ITEM, "LX/03di;", "LX/01Za;", "LX/02yd;", "LX/0Spy;",
+        Set<String> checked = Set.of("LX/08Lb;", SEEN_BRIDGE, SEEN, HISTORY, "LX/00u4;", "LX/06pO;", UI, PANEL, ADS, BRIDGE, PREFERENCES, FEED_ITEM, "LX/03di;", "LX/01Za;", "LX/02yd;", "LX/0Spy;",
                 "LX/0AHC;", "LX/00zK;", "LX/01yW;", "LX/0AHG;", "LX/0CBZ;",
                 "LX/06Fz;", HOME, "LX/0E24;");
         for (String dex : archive.getDexEntryNames()) {
@@ -201,7 +207,51 @@ class Verify457 {
                 "Missing native sponsorship metadata check");
     }
 
+    private void verifySeenPosts() {
+        var delivery = code("LX/00u4;", "A08", "Z", "LX/02Y9;", "LX/049i;", "LX/00uD;",
+                "LX/03dA;", "LX/03jf;", "LX/06b8;", "Ljava/lang/Boolean;", "Ljava/lang/Boolean;",
+                "Ljava/lang/Integer;", "Ljava/lang/Integer;", "Ljava/lang/Integer;", TEXT, TEXT, TEXT,
+                LIST, "Lkotlin/jvm/functions/Function1;", "J", "Z", "Z");
+        require(delivery.get(0).getOpcode() == Opcode.MOVE_OBJECT_FROM16
+                        && delivery.get(1).getOpcode() == Opcode.MOVE_OBJECT_FROM16
+                        && calls(delivery.get(2), SEEN_BRIDGE, "filter")
+                        && delivery.get(3).getOpcode() == Opcode.MOVE_RESULT_OBJECT
+                        && delivery.get(4).getOpcode() == Opcode.MOVE_OBJECT_16,
+                "Missing incoming Following-page filter");
+        int parameterBase = ((com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction)
+                delivery.get(0)).getRegisterB();
+        var input = (com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction) delivery.get(1);
+        var output = (com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction) delivery.get(4);
+        require(input.getRegisterB() == parameterBase + 15 && output.getRegisterA() == parameterBase + 15,
+                "Seen filter must replace only incoming page p15");
+        for (String method : List.of("A0C", "A0D")) {
+            var logger = code("LX/06pO;", method, "LX/08pN;", MEDIA, MODULE, TEXT, "I", "I");
+            require(calls(logger.get(0), SEEN_BRIDGE, "viewed")
+                            && logger.get(0).getOpcode() == Opcode.INVOKE_STATIC_RANGE,
+                    "Missing unsampled viewed-impression hook: " + method);
+        }
+        require(code(PREFERENCES, "onCreate", "Z").stream().anyMatch(i -> calls(i, SEEN, "initialize")),
+                "Seen history must initialize at provider startup");
+        var filter = code(SEEN_BRIDGE, "filter", LIST, "LX/00u4;", LIST);
+        require(filter.stream().anyMatch(i -> calls(i, SEEN, "isFollowing"))
+                        && filter.stream().anyMatch(i -> calls(i, SEEN, "keep"))
+                        && filter.stream().anyMatch(i -> calls(i, SEEN, "beginFollowing"))
+                        && filter.stream().anyMatch(i -> calls(i, MEDIA, "A6e")),
+                "Seen filter must be restricted to Following and consult history");
+        var viewed = code(SEEN_BRIDGE, "viewed", "V", "LX/06pO;", MEDIA, MODULE, TEXT);
+        require(viewed.stream().anyMatch(i -> calls(i, SEEN, "isViewed"))
+                        && viewed.stream().anyMatch(i -> calls(i, MEDIA, "A6x"))
+                        && viewed.stream().anyMatch(i -> calls(i, SEEN, "markViewed")),
+                "Seen marking must check viewed events and normalize carousel parents");
+        require(calls(code("LX/08Lb;", "A02", "V", "Ljava/lang/Object;", "J", "Ljava/lang/Object;").get(0),
+                        SEEN_BRIDGE, "viewedCarousel"), "Missing native carousel viewed-impression hook");
+        require(code(SEEN_BRIDGE, "viewedCarousel", "V", "LX/08Lb;", "Ljava/lang/Object;").stream()
+                        .anyMatch(i -> calls(i, SEEN, "markViewed")), "Missing carousel history recording");
+        type(HISTORY);
+    }
+
     private void verify() {
+        verifySeenPosts();
         verifyFollowingHome();
         verifyHomeAds();
         launcher("LX/01Za;", "A0E", 3, VIEW, ACTIVITY, CONFIG, SESSION, "Z", "Z", "Z");
@@ -247,7 +297,7 @@ class Verify457 {
         var binder = code("LX/01yW;", "<init>", "V", VIEW);
         require(binder.stream().anyMatch(instruction -> calls(instruction, UI, "hideTab")),
                 "Navbar constructor has no view guard");
-        System.out.println("Verified Following Home, Home ad filter, six launch guards, two factory guards, blocked view, and "
+        System.out.println("Verified seen-post delivery/view hooks, Following Home, Home ad filter, six launch guards, two factory guards, blocked view, and "
                 + filteredReturns + " tab-list returns in the APK DEX");
     }
 

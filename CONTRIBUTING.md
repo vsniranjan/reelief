@@ -15,6 +15,8 @@ git diff --check
 
 The JADX download is checksum-pinned. Without it, the synthetic DEX test skips; report that skip when describing validation. CI fetches it so that check runs.
 
+The optional [Android bridge smoke test](native-patches/README.md#optional-android-runtime-bridge-test) checks seen-post filtering against synthetic native types on ART without accessing installed Instagram data.
+
 For patch or extension changes, also build from the pinned audited input and run the generated DEX verifier through the build script. Document runtime changes with device evidence; preparation tests alone do not establish playback enforcement. See [build instructions](native-patches/README.md).
 
 ## Compatibility changes

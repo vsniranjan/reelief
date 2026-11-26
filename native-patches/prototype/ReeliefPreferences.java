@@ -20,6 +20,7 @@ public final class ReeliefPreferences extends ContentProvider {
     public boolean onCreate() {
         preferences = getContext().getSharedPreferences("reelief", 0);
         activateLayout();
+        SeenPosts.initialize(getContext());
         return true;
     }
 

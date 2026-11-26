@@ -83,7 +83,7 @@ bash native-patches/prototype/build.sh \
   /path/to/audited-assembly.apk native-patches/.local/reelief-build
 ```
 
-The output directory must be fresh. The script compiles the extension, applies exactly the clone, reel-entry, Following Home, and Home ad patches, checks package and label metadata, and runs `Verify457.java` against the output DEX. The result is `result-unsigned.apk`; it is not installable until aligned and signed.
+The output directory must be fresh. The script compiles the extension, applies exactly the clone, reel-entry, Following Home, Home ad, and hide-seen Following patches, checks package and label metadata, and runs `Verify457.java` against the output DEX. The result is `result-unsigned.apk`; it is not installable until aligned and signed.
 
 Keep the existing package and use the same persistent signing key for updates. Align with `zipalign`, sign with `apksigner`, and verify the signature using Android build tools. Keep personal keys outside the repository. Installing is a separate device action:
 
@@ -100,7 +100,22 @@ python3 -m unittest discover -s native-patches/tests -v
 bash -n native-patches/prototype/build.sh
 ```
 
-Tests cover preparation, signature/input gates, archive handling, and synthetic bytecode candidate discrimination. The synthetic DEX test skips explicitly when the pinned JADX jar is absent. Runtime route coverage still requires device testing.
+Tests cover preparation, signature/input gates, archive handling, synthetic bytecode candidate discrimination, and seen-post visibility policy, account isolation, persistence, expiry, corruption, and bounds. The synthetic DEX test skips explicitly when the pinned JADX jar is absent. Runtime route coverage still requires device testing.
+
+## Optional Android runtime bridge test
+
+This test uses synthetic media and account IDs and an in-memory preferences adapter. It does not read Instagram data or install a test app. Build with the same platform jar used above, then run on an authorized Android test phone:
+
+```sh
+python3 native-patches/tests/device/build_smoke.py \
+  --android-jar "$REEL_ANDROID_JAR" \
+  --destination native-patches/.local/seen-art-smoke
+adb push native-patches/.local/seen-art-smoke/seen-smoke.jar /data/local/tmp/reelief-seen-smoke.jar
+adb shell 'CLASSPATH=/data/local/tmp/reelief-seen-smoke.jar app_process /system/bin dev.niranjan.reelblocker.prototype.SeenPostsDeviceTest'
+adb shell rm /data/local/tmp/reelief-seen-smoke.jar
+```
+
+It checks actual bridge execution on ART, including unchanged input lists, all-seen pages, non-post units, module/account isolation, persistence round trips, and fail-open behavior. It does not establish native Instagram pagination or real visibility-callback coverage; those still need app testing.
 
 ## Upstream reference
 

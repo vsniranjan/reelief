@@ -334,3 +334,69 @@ val homeFeedAds = bytecodePatch(name = "Home feed ads 457") {
         """.trimIndent())
     }
 }
+
+val hideSeenFollowingPosts = bytecodePatch(name = "Hide seen Following posts 457") {
+    compatibleWith(target)
+    dependsOn(reelEntryPrototype)
+    execute {
+        val seenBridge = "Ldev/niranjan/reelblocker/prototype/SeenPosts457;"
+        val media = "Lcom/instagram/feed/media/Media;"
+        val module = "LX/0Kel;"
+        val text = "Ljava/lang/String;"
+        val logger = "LX/06pO;"
+        val loader = "LX/00u4;"
+        fun requireField(owner: String, name: String, type: String) {
+            val matches = mutableClassDefBy(owner).fields.count { it.name == name && it.type == type }
+            if (matches != 1) throw PatchException("Expected one $owner->$name:$type for seen posts")
+        }
+        requireField(loader, "A03", session)
+        requireField(loader, "A05", module)
+        requireField(logger, "A00", session)
+        requireField(session, "userId", text)
+        requireField(media, "A0C", text)
+        requireField("LX/02AP;", "A0y", media)
+        exactMethod(media, "A6x", text)
+        val published = exactMethod(media, "A6e", "Ljava/lang/Long;")
+        if (published.implementation?.instructions?.none {
+                (it as? ReferenceInstruction)?.reference.toString() == "taken_at"
+            } != false) throw PatchException("Post publication timestamp anchor changed")
+
+        val deliver = exactMethod(loader, "A08", "Z", "LX/02Y9;", "LX/049i;", "LX/00uD;",
+            "LX/03dA;", "LX/03jf;", "LX/06b8;", "Ljava/lang/Boolean;", "Ljava/lang/Boolean;",
+            "Ljava/lang/Integer;", "Ljava/lang/Integer;", "Ljava/lang/Integer;", text, text, text,
+            list, "Lkotlin/jvm/functions/Function1;", "J", "Z", "Z")
+        val deliveryCode = deliver.implementation ?: throw PatchException("Missing Home delivery body")
+        if (deliveryCode.registerCount - 21 < 2 || deliveryCode.instructions.none {
+                (it as? ReferenceInstruction)?.reference.toString() == "FeedLoader.loadFeedItems"
+            }) throw PatchException("Home delivery signature or resource anchor changed")
+        // p15 is the incoming page, not the adapter's currently visible list.
+        // Original locals are uninitialized at entry; use low registers for the
+        // non-contiguous high-register parameters, then replace only the page.
+        deliver.addInstructions(0, """
+            move-object/from16 v0, p0
+            move-object/from16 v1, p15
+            invoke-static {v0, v1}, $seenBridge->filter($loader$list)$list
+            move-result-object v0
+            move-object/16 p15, v0
+        """.trimIndent())
+
+        requireField("LX/014f;", "A00", session)
+        requireField("LX/014f;", "A01", module)
+        val carouselViewed = method("LX/08Lb;", "A02", "Ljava/lang/Object;", "J", "Ljava/lang/Object;")
+        if (carouselViewed.implementation?.instructions?.none {
+                (it as? ReferenceInstruction)?.reference.toString() == "instagram_organic_carousel_viewed_impression"
+            } != false) throw PatchException("Carousel viewed-impression anchor changed")
+        carouselViewed.addInstructions(0,
+            "invoke-static/range {p0 .. p1}, $seenBridge->viewedCarousel(LX/08Lb;Ljava/lang/Object;)V")
+
+        for ((name, anchor) in listOf("A0C" to "A07", "A0D" to "A01")) {
+            val viewed = exactMethod(logger, name, "LX/08pN;", media, module, text, "I", "I")
+            if (viewed.implementation?.instructions?.none {
+                    val call = (it as? ReferenceInstruction)?.reference as? MethodReference
+                    call?.definingClass == "LX/03p9;" && call.name == anchor
+                } != false) throw PatchException("Viewed-impression builder changed: $name")
+            viewed.addInstructions(0,
+                "invoke-static/range {p0 .. p3}, $seenBridge->viewed($logger$media$module$text)V")
+        }
+    }
+}
