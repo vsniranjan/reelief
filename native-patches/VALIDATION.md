@@ -1,0 +1,54 @@
+# Reelief validation record
+
+The supported development target is **Instagram 457.0.0.55.73**, arm64, with output package `com.instagram.android.reelsblocker`. The latest recorded device observations are from **2026-11-26 on Android 17**. This record summarizes existing local evidence; repository cleanup is not a new device test.
+
+## Current behavior
+
+Reel limiting stays enabled. Known DM and Home-feed source names may open a single reel; unknown sources are blocked. Viewer paging and identified next/previous/auto-advance commands are intercepted. Home defaults to Following, Home responses are filtered for identified ad formats, and the Reels tab is removed. Existing saved Home/tab/ad preferences remain readable.
+
+The earlier controls sheet has been removed from the current UI. Its historical switch checks do not establish that a settings entry exists in this build. Pause/cooldown/disable flows from the removed accessibility app are not native features.
+
+## Recorded evidence
+
+| Area | Observed result | Limit |
+| --- | --- | --- |
+| Original input | Play Store version `457.0.0.55.73`, version code `386314341`; base and six split signatures/digests verified | Production APK allowlist remains empty |
+| Assembly | All 33 base DEX files and audited resource IDs preserved | Development input, not release approval |
+| Clone startup | Signed side-by-side clone launched; streamed same-key update retained the signed-in session and first-install timestamp | One phone/account configuration |
+| First-run label | Preserving the resource-backed application label fixed `WaitingForStringsActivity` startup failure; launcher alias carries Reelief | Android 17 observation |
+| Navigation | Home, Direct, Search, and Profile visible without Reels | Complete route coverage pending |
+| DM reel | Native viewer showed video; two upward swipes and one downward swipe retained the reel; pager reported `scrollable=false`; Back returned to the DM | Sampled shared attachment only |
+| Following Home | Native one-page Home, story tray, and Following end marker visible | Feed had no populated posts available for pagination sampling |
+| Home ad filter | Seven synthetic device cases preserved absent/organic items and dropped sponsored metadata plus three dedicated ad types | Live ad delivery not observed |
+| Build inspection | Patch report, package/label metadata, and independent generated DEX checks passed on recorded builds | Static checks cannot prove complete runtime enforcement |
+
+Earlier representative signed output digests, retained to identify local evidence:
+
+| Build | SHA-256 |
+| --- | --- |
+| First-run label fix and sampled DM playback | `e4342f64b01b5795aa2675f53ff2921c8477b5d607cd5a2435b4d05a7d055277` |
+| Following Home | `f06b14e7729bd951301d4213dd578650a1b4f1275b692cd36e5d84d71e04ae28` |
+| Home ad filter | `9e421342284d9309ad241e0a1c8b846cb7d8b1810947f117756d9356e31dce94` |
+| Historical controls build, now superseded | `3fa3d450c7ec5ede4671ffff216a55af1c461c6314181cb4d2716c833ef87981` |
+
+These are historical outputs, not hashes of a newly signed artifact from the cleaned repository. Capture receipts, assemblies, and device artifacts remain ignored locally.
+
+## Remaining acceptance checks
+
+| Area | Required checks |
+| --- | --- |
+| Allowed playback | Home-feed reel playback; additional DM variants; Back and swipe resistance across repeated openings |
+| Restricted entry | Profiles, Explore, search, hashtags, saved content, notifications, external links, cached media; no visible frames or audio on blocked routes |
+| Home content | Populated Following feed, refresh, pagination, and live sponsored delivery |
+| Preserved features | Login, DMs, attachments, notifications, Stories, inline video, sharing, links, and profile browsing |
+| Lifecycle | Rotation, cold/warm launch, rapid navigation, background/resume, and process recreation |
+| Updates | Same-key streamed updates preserve installation identity and session |
+| Personal use | Seven days without unresolved bypasses, crashes, or preserved-feature regressions; not yet completed |
+
+Record exact input/output digests, tool versions, hook matches, device/Android version, and pass/fail for new checks. Avoid account identifiers, message text, credentials, media, and response bodies in logs. Each future Instagram release needs its own binary review, hook audit, build inspection, and device acceptance.
+
+## Repository cleanup verification — 2026-11-26
+
+All 23 preparation and synthetic bytecode tests passed with the pinned JADX dependency present. The cleaned patch compiled and applied exactly the four expected patches to the pinned development assembly. Package identity, resource-backed application label, Reelief launcher label, and independent generated DEX verification passed. The unsigned output SHA-256 is `1cdf1f89940e4c2dd47c2700d603d64aa4187902a4d614f89cd3e53ecaedd23f`.
+
+The build still emits deprecation warnings for the pinned Morphe API. No signed installation or new runtime device checks were performed during this cleanup; the remaining acceptance checks above still apply.

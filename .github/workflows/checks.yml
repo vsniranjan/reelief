@@ -1,0 +1,29 @@
+name: Checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  native-patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Fetch pinned bytecode inspection dependency
+        run: python3 native-patches/fetch_tools.py --tool jadx
+      - name: Run preparation and bytecode discovery tests
+        run: python3 -m unittest discover -s native-patches/tests -v
+      - name: Check build script and whitespace
+        run: |
+          bash -n native-patches/prototype/build.sh
+          git diff --check

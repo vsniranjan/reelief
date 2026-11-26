@@ -1,0 +1,257 @@
+// SPDX-License-Identifier: GPL-3.0-only
+import com.android.tools.smali.dexlib2.DexFileFactory;
+import com.android.tools.smali.dexlib2.Opcode;
+import com.android.tools.smali.dexlib2.Opcodes;
+import com.android.tools.smali.dexlib2.iface.ClassDef;
+import com.android.tools.smali.dexlib2.iface.Method;
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction;
+import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction;
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction;
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction;
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference;
+
+import java.io.File;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/** Verifies the generated DEX, independently of the Morphe success receipt. */
+class Verify457 {
+    private static final String UI = "Ldev/niranjan/reelblocker/prototype/PrototypeUi;";
+    private static final String PANEL = "Ldev/niranjan/reelblocker/prototype/BlockedFragment457;";
+    private static final String IG_FRAGMENT = "LX/08Fy;";
+    private static final String BUNDLE = "Landroid/os/Bundle;";
+    private static final String ACTIVITY = "Landroidx/fragment/app/FragmentActivity;";
+    private static final String FRAGMENT = "Landroidx/fragment/app/Fragment;";
+    private static final String CONFIG = "Lcom/instagram/clips/intf/ClipsViewerConfig;";
+    private static final String SESSION = "Lcom/instagram/common/session/UserSession;";
+    private static final String LIST = "Ljava/util/List;";
+    private static final String VIEW = "Landroid/view/View;";
+    private static final String HOME = "LX/0c0v;";
+    private static final String BRIDGE = "Ldev/niranjan/reelblocker/prototype/ReeliefBridge457;";
+    private static final String PREFERENCES = "Ldev/niranjan/reelblocker/prototype/ReeliefPreferences;";
+    private static final String ADS = "Ldev/niranjan/reelblocker/prototype/HomeAdFilter457;";
+    private static final String FEED_ITEM = "LX/02AP;";
+    private static final String FOLLOWING = "LX/03cv;->A0E:LX/03cv;";
+
+    private final Map<String, ClassDef> classes = new HashMap<>();
+
+    Verify457(File apk) throws Exception {
+        var archive = DexFileFactory.loadDexContainer(apk, Opcodes.getDefault());
+        Set<String> checked = Set.of(UI, PANEL, ADS, BRIDGE, PREFERENCES, FEED_ITEM, "LX/03di;", "LX/01Za;", "LX/02yd;", "LX/0Spy;",
+                "LX/0AHC;", "LX/00zK;", "LX/01yW;", "LX/0AHG;", "LX/0CBZ;",
+                "LX/06Fz;", HOME, "LX/0E24;");
+        for (String dex : archive.getDexEntryNames()) {
+            for (ClassDef clazz : archive.getEntry(dex).getDexFile().getClasses()) {
+                if (checked.contains(clazz.getType()) && classes.put(clazz.getType(), clazz) != null)
+                    throw new IllegalStateException("Duplicate class " + clazz.getType());
+            }
+        }
+    }
+
+    private ClassDef type(String name) {
+        ClassDef clazz = classes.get(name);
+        require(clazz != null, "Missing class " + name);
+        return clazz;
+    }
+
+    private List<Instruction> code(String owner, String name, String returns, String... parameters) {
+        for (Method method : type(owner).getMethods()) {
+            if (method.getName().equals(name) && method.getReturnType().equals(returns)
+                    && method.getParameterTypes().stream().map(CharSequence::toString).toList()
+                        .equals(List.of(parameters))) {
+                require(method.getImplementation() != null, "Missing implementation " + owner + name);
+                List<Instruction> result = new ArrayList<>();
+                method.getImplementation().getInstructions().forEach(result::add);
+                return result;
+            }
+        }
+        throw new IllegalStateException("Missing method " + owner + "->" + name);
+    }
+
+    private static void require(boolean result, String message) {
+        if (!result) throw new IllegalStateException(message);
+    }
+
+    private static boolean calls(Instruction instruction, String owner, String name) {
+        return instruction instanceof ReferenceInstruction ref
+                && ref.getReference() instanceof MethodReference method
+                && method.getDefiningClass().equals(owner) && method.getName().equals(name);
+    }
+
+    private void launcher(String owner, String name, int guardOffset, String... params) {
+        List<Instruction> instructions = code(owner, name, "V", params);
+        verifyAllowBranch(instructions);
+        require(calls(instructions.get(guardOffset), UI, "showBlocked")
+                        && instructions.get(guardOffset + 1).getOpcode() == Opcode.RETURN_VOID,
+                "Reel launcher can reach its original body: " + owner + name);
+        if (guardOffset == 5) {
+            require(calls(instructions.get(3), FRAGMENT, "getActivity")
+                        && instructions.get(4).getOpcode() == Opcode.MOVE_RESULT_OBJECT,
+                    "Fragment-result launcher lost its activity lookup before the guard");
+        }
+    }
+
+    private void verifyAllowBranch(List<Instruction> code) {
+        require((calls(code.get(0), PANEL, "allowsSingle") || calls(code.get(0), PANEL, "allowsSingleFromBundle"))
+                    && code.get(1).getOpcode() == Opcode.MOVE_RESULT
+                    && code.get(2).getOpcode() == Opcode.IF_NEZ,
+                "Missing conditional single-reel allow branch");
+    }
+
+    private void factory(String name, int guardOffset, String... params) {
+        List<Instruction> instructions = code("LX/0AHC;", name, IG_FRAGMENT, params);
+        require(calls(instructions.get(guardOffset), PANEL, "create")
+                        && instructions.get(guardOffset + 1).getOpcode() == Opcode.MOVE_RESULT_OBJECT
+                        && instructions.get(guardOffset + 2).getOpcode() == Opcode.RETURN_OBJECT,
+                "Reel factory can reach its original body: " + name);
+        if (guardOffset == 3) verifyAllowBranch(instructions);
+        if (guardOffset == 5) {
+            verifyFlag(instructions, 0, "limitReels");
+            require(instructions.get(3).getOpcode() == Opcode.CONST_4
+                        && instructions.get(4).getOpcode() == Opcode.MOVE_OBJECT_FROM16,
+                    "Tab factory lost its argument setup before the guard");
+        }
+    }
+
+    private static boolean references(Instruction instruction, Opcode opcode, String target) {
+        return instruction.getOpcode() == opcode && instruction instanceof ReferenceInstruction reference
+                && reference.getReference().toString().equals(target);
+    }
+
+    private void verifyFollowingHome() {
+        var factory = code("LX/06Fz;", "A00", FRAGMENT, "LX/06Fz;");
+        verifyFlag(factory, 2, "followingOnly");
+        require(references(factory.get(5), Opcode.SGET_OBJECT, "LX/0cs3;->A02:LX/0cs3;")
+                        && factory.get(6).getOpcode() == Opcode.GOTO,
+                "Home factory does not select the native one-page mode");
+        int remaining = ((OffsetInstruction) factory.get(6)).getCodeOffset();
+        int target = 6;
+        while (remaining > 0 && target < factory.size()) {
+            remaining -= factory.get(target).getCodeUnits();
+            target++;
+        }
+        require(remaining == 0 && target < factory.size()
+                        && references(factory.get(target), Opcode.NEW_INSTANCE, HOME),
+                "Home factory does not branch to the native switcher constructor");
+
+        var home = code(HOME, "onCreate", "V", BUNDLE);
+        for (String field : List.of("A04", "A05")) {
+            long selectionStores = 0;
+            for (int i = 1; i < home.size(); i++) {
+                if (!references(home.get(i), Opcode.IPUT_OBJECT, HOME + "->" + field + ":LX/03cv;")) continue;
+                require(i >= 2 && calls(home.get(i - 2), BRIDGE, "selectFeed")
+                                && home.get(i - 1).getOpcode() == Opcode.MOVE_RESULT_OBJECT,
+                        "One-page startup can select a non-Following feed: " + field);
+                selectionStores++;
+            }
+            require(selectionStores == 1, "Expected one first-selection store: " + field);
+        }
+        var adapterPages = code("LX/0E24;", "invoke", "Ljava/lang/Object;");
+        var chooseFeed = code(BRIDGE, "selectFeed", "LX/03cv;", "LX/03cv;");
+        verifyFlag(chooseFeed, 0, "followingOnly");
+        require(adapterPages.stream().filter(i -> calls(i, BRIDGE, "selectFeed")).count() == 1
+                        && references(chooseFeed.get(3), Opcode.SGET_OBJECT, FOLLOWING),
+                "The one-page adapter does not select Following");
+    }
+
+    private void verifyFlag(List<Instruction> instructions, int offset, String name) {
+        require(calls(instructions.get(offset), PREFERENCES, name)
+                        && instructions.get(offset + 1).getOpcode() == Opcode.MOVE_RESULT
+                        && instructions.get(offset + 2).getOpcode() == Opcode.IF_EQZ,
+                "Missing Reelief toggle guard: " + name);
+    }
+
+    private void verifyHomeAds() {
+        var reader = code("LX/03di;", "unsafeParseFromJson", "Ljava/lang/Object;", "LX/088A;");
+        int matches = 0;
+        for (int i = 2; i < reader.size() - 3; i++) {
+            if (!calls(reader.get(i), ADS, "keepOrganic")) continue;
+            require(calls(reader.get(i - 2), FEED_ITEM, "A02")
+                            && reader.get(i - 1).getOpcode() == Opcode.MOVE_RESULT_OBJECT
+                            && reader.get(i + 1).getOpcode() == Opcode.MOVE_RESULT_OBJECT
+                            && reader.get(i + 2).getOpcode() == Opcode.IF_EQZ
+                            && calls(reader.get(i + 3), "Ljava/util/AbstractCollection;", "add"),
+                    "Home ad filter must run before the native null guard and list insertion");
+            int item = ((OneRegisterInstruction) reader.get(i - 1)).getRegisterA();
+            require(((OneRegisterInstruction) reader.get(i + 1)).getRegisterA() == item
+                            && ((OneRegisterInstruction) reader.get(i + 2)).getRegisterA() == item,
+                    "The Home feed null guard must check the filtered item");
+            matches++;
+        }
+        require(matches == 1, "Expected one Home ad filter call");
+
+        var filter = code(ADS, "keepOrganic", FEED_ITEM, FEED_ITEM);
+        verifyFlag(filter, 0, "hideAds");
+        var adFields = Map.of("A13", "Lcom/instagram/model/reels/netego/Ad4adDictImpl;",
+                "A0p", "LX/0OgQ;", "A10", "Lcom/instagram/feed/media/Media;");
+        for (var entry : adFields.entrySet()) {
+            String field = FEED_ITEM + "->" + entry.getKey() + ":" + entry.getValue();
+            require(filter.stream().anyMatch(i -> references(i, Opcode.IGET_OBJECT, field)),
+                    "Missing dedicated ad-unit check " + field);
+            boolean exists = false;
+            for (var modelField : type(FEED_ITEM).getInstanceFields())
+                exists |= modelField.toString().equals(field);
+            require(exists, "Missing dedicated ad-unit model field " + field);
+        }
+        require(filter.stream().anyMatch(i -> references(i, Opcode.INVOKE_VIRTUAL,
+                        "Lcom/instagram/feed/media/Media;->A38()LX/05vO;")),
+                "Missing native sponsorship metadata check");
+    }
+
+    private void verify() {
+        verifyFollowingHome();
+        verifyHomeAds();
+        launcher("LX/01Za;", "A0E", 3, VIEW, ACTIVITY, CONFIG, SESSION, "Z", "Z", "Z");
+        launcher("LX/02yd;", "A0t", 3, ACTIVITY, CONFIG, SESSION);
+        launcher("LX/02yd;", "A0s", 3, ACTIVITY, CONFIG, SESSION);
+        launcher("LX/02yd;", "A0v", 3, ACTIVITY, CONFIG, SESSION, "I");
+        launcher("LX/0Spy;", "A02", 3, BUNDLE, ACTIVITY, SESSION);
+        launcher("LX/01Za;", "A0K", 5, FRAGMENT, CONFIG, SESSION, "I", "Z");
+        factory("A04", 3, BUNDLE, SESSION);
+        factory("A06", 5, SESSION);
+        verifyFlag(code(PANEL, "allowsSingle", "Z", CONFIG), 0, "limitReels");
+        verifyFlag(code(PANEL, "allowsSingleFromBundle", "Z", BUNDLE), 0, "limitReels");
+        var lock = code("LX/0CBZ;", "A01", "V", "LX/0CBZ;");
+        verifyFlag(lock, 0, "limitReels");
+        require(calls(lock.get(6), "Landroidx/viewpager2/widget/ViewPager2;", "setUserInputEnabled")
+                        && lock.get(7).getOpcode() == Opcode.RETURN_VOID,
+                "Clips pager input can be re-enabled while limited");
+        require(code("LX/0AHG;", "A0k", "V", "Landroid/os/BaseBundle;", VIEW, "LX/00ky;",
+                        "LX/0AHG;", "LX/0Nta;", "LX/0Diu;", "LX/0AL1;").stream()
+                        .anyMatch(instruction -> calls(instruction, "LX/0CBZ;", "A01")),
+                "Clips pager lock not attached at binding");
+        for (String name : List.of("HBe", "HBj", "HoZ")) {
+            String[] parameters = name.equals("HBe") ? new String[] {"Z"} : new String[0];
+            var navigation = code("LX/0CBZ;", name, "V", parameters);
+            verifyFlag(navigation, 0, "limitReels");
+            require(navigation.get(3).getOpcode() == Opcode.RETURN_VOID,
+                    "Unblocked programmatic reel navigation: " + name);
+        }
+        require(IG_FRAGMENT.equals(type(PANEL).getSuperclass()), "Blocked fragment has the wrong base class");
+        require(code(PANEL, "onCreateView", VIEW, "Landroid/view/LayoutInflater;", "Landroid/view/ViewGroup;", BUNDLE)
+                        .stream().anyMatch(instruction -> calls(instruction, UI, "createBlockedView")),
+                "Blocked fragment does not create the blocked screen");
+        var tabs = code("LX/00zK;", "A05", LIST, SESSION, "Z");
+        int filteredReturns = 0;
+        for (int i = 0; i < tabs.size(); i++) {
+            if (tabs.get(i).getOpcode() != Opcode.RETURN_OBJECT) continue;
+            require(i >= 2 && calls(tabs.get(i - 2), UI, "withoutReelsTab")
+                            && tabs.get(i - 1).getOpcode() == Opcode.MOVE_RESULT_OBJECT,
+                    "Tab list has an unfiltered return");
+            filteredReturns++;
+        }
+        require(filteredReturns > 0, "Tab list has no verified return");
+        var binder = code("LX/01yW;", "<init>", "V", VIEW);
+        require(binder.stream().anyMatch(instruction -> calls(instruction, UI, "hideTab")),
+                "Navbar constructor has no view guard");
+        System.out.println("Verified Following Home, Home ad filter, six launch guards, two factory guards, blocked view, and "
+                + filteredReturns + " tab-list returns in the APK DEX");
+    }
+
+    public static void main(String[] args) throws Exception {
+        new Verify457(new File(args[0])).verify();
+    }
+}

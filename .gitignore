@@ -1,8 +1,31 @@
-.gradle/
-.kotlin/
+# Local tools, device captures, and generated output
+.cache/
+.local/
 build/
-local.properties
-keystore.properties
-*.jks
+__pycache__/
+*.py[cod]
+*.class
+
+# Android binaries and signing material
 *.apk
+*.apkm
+*.apks
+*.xapk
+*.aab
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+key.properties
+keystore.properties
+local.properties
+
+# Local environment and editors
+.env
+.env.*
+!.env.example
+.venv/
 .idea/
+.vscode/
+.DS_Store
