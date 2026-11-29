@@ -25,8 +25,6 @@ Reelief is a modified Instagram client for Android built around a simple idea: c
   <img src="assets/screenshots/following-home-annotated.png" alt="Reelief Following Home showing the caught-up state, with callouts for followed accounts and the hidden Reels tab" width="360">
 </p>
 
-<p align="center"><sub>Annotated app preview. Story photos replaced with color gradients and usernames hidden for privacy.</sub></p>
-
 ## Less scrolling. More control.
 
 | Feature | What you get |
