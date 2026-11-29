@@ -9,11 +9,13 @@
 
 Keep up with your people. Watch the reel a friend sent. Leave the endless feed behind.
 
-**[Download for Android](https://github.com/vsniranjan/reelief/releases/download/v3.1.0/Reelief-v3.1.0-arm64-v8a.apk)** &nbsp; · &nbsp; [What’s new](https://github.com/vsniranjan/reelief/releases/tag/v3.1.0) &nbsp; · &nbsp; [Report an issue](https://github.com/vsniranjan/reelief/issues)
+[![Download for Android](https://img.shields.io/badge/Download_for_Android-APK-171717?style=for-the-badge&logo=android&logoColor=white)](https://github.com/vsniranjan/reelief/releases/download/v3.1.0/Reelief-v3.1.0-arm64-v8a.apk)
 
-![Release](https://img.shields.io/github/v/release/vsniranjan/reelief?style=flat-square&color=171717&label=Reelief)
-![Android](https://img.shields.io/badge/Android-9%2B-171717?style=flat-square)
-![License](https://img.shields.io/badge/Patch_source-GPL--3.0-171717?style=flat-square)
+[What’s new](https://github.com/vsniranjan/reelief/releases/tag/v3.1.0) &nbsp; · &nbsp; [Report an issue](https://github.com/vsniranjan/reelief/issues)
+
+[![Reelief release](https://img.shields.io/github/v/release/vsniranjan/reelief?style=flat-square&color=171717&label=Reelief&logo=github&logoColor=white)](https://github.com/vsniranjan/reelief/releases/latest)
+[![Android 9+](https://img.shields.io/badge/Android-9%2B-171717?style=flat-square&logo=android&logoColor=white)](#compatibility)
+[![Patch source license](https://img.shields.io/badge/Patch_source-GPL--3.0-171717?style=flat-square&logo=gnu&logoColor=white)](LICENSE)
 
 </div>
 
