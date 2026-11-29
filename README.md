@@ -1,53 +1,110 @@
+<div align="center">
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/branding/reelief-wordmark-light.svg">
-  <img src="assets/branding/reelief-wordmark.svg" alt="Reelief" width="260">
+  <img src="assets/branding/reelief-wordmark.svg" alt="Reelief" width="320">
 </picture>
 
-# Reelief
+# Instagram with room to stop scrolling.
 
-Instagram with room to stop scrolling. Reelief is an Android native patch that keeps the Reels tab out of the way and lets you watch a reel shared in a DM without swiping into an endless feed.
+Keep up with your people. Watch the reel a friend sent. Leave the endless feed behind.
 
-Reelief runs beside stock Instagram as a separate app. It uses Instagram's own interface, with a Following Home feed and a simple “Reels are blocked” screen for restricted routes. There is no companion accessibility app or setup dashboard.
+**[Download for Android](https://github.com/vsniranjan/reelief/releases/download/v3.1.0/Reelief-v3.1.0-arm64-v8a.apk)** &nbsp; · &nbsp; [What’s new](https://github.com/vsniranjan/reelief/releases/tag/v3.1.0) &nbsp; · &nbsp; [Report an issue](https://github.com/vsniranjan/reelief/issues)
 
-## Current app design
+![Release](https://img.shields.io/github/v/release/vsniranjan/reelief?style=flat-square&color=171717&label=Reelief)
+![Android](https://img.shields.io/badge/Android-9%2B-171717?style=flat-square)
+![License](https://img.shields.io/badge/Patch_source-GPL--3.0-171717?style=flat-square)
 
-- **Single-reel viewing:** DM and direct Home-feed sources are allowed; next, previous, auto-advance, and viewer paging are intercepted. Unrecognized sources are blocked.
-- **No Reels tab:** the tab is removed from the navigation list and hidden in the navbar.
-- **Following Home:** Home uses Instagram's native single-page Following feed.
-- **Hide seen posts:** qualified views are remembered locally and excluded from later Following-feed deliveries, including cached pages. Posts stay in place while you scroll. Individual-view history is separate per account and bounded to 5,000 posts / 30 days. An explicit per-account mark-all cutoff can also hide all posts published up to that moment, including unloaded posts. An all-hidden page shows “You're all caught up” without a lingering load-more spinner. Pull down to refresh when needed. Profiles and DMs are unaffected.
-- **Home ad filtering:** sponsored metadata and three dedicated ad-unit formats are filtered from Home responses.
-- **Stories ad filtering:** paid Story cards are skipped before they enter the viewer.
-- **Simple blocking screen:** restricted routes show “Reels are blocked” with a Back action.
+</div>
 
-Open your **Profile** and press and hold the **☰ menu** to open Reelief settings. You can change the navigation, Following, seen-post, and ad filters there. Reel blocking can be paused for five minutes or resumed early. It also turns back on when the app starts in a new process.
+---
 
-## Status and compatibility
+Reelief is a modified Instagram client for Android built around a simple idea: checking Instagram should have an end. It uses Instagram’s own interface, adds controls for your feed, and installs as a separate app alongside stock Instagram.
 
-This is a **personal Android client**, targeting exactly **Instagram 457.0.0.55.73 / arm64-v8a**. It is not a general-purpose patch for arbitrary Instagram versions. The launcher name is **Reelief**; the package remains `com.instagram.android.reelsblocker` to preserve installed-app identity.
+## Less scrolling. More control.
 
-DM playback, swipe resistance, Stories ad filtering, and settings interactions have been observed on Android 17. Populated Following-feed pagination, live Home ads, Home-feed reel playback, and complete navigation/lifecycle coverage still need verification. See the [validation record](native-patches/VALIDATION.md) for evidence and limitations. A shareable [v3.1.0 release](https://github.com/vsniranjan/reelief/releases/tag/v3.1.0) is available.
+| Feature | What you get |
+| :--- | :--- |
+| **One reel at a time** | Open a reel shared in a DM without swiping into an endless feed. |
+| **A quieter bottom bar** | Hide the Reels tab and keep it out of your way. |
+| **Following Home** | Make Home about the accounts you follow. |
+| **A feed that catches up** | Skip previously viewed posts in Following. Reach “You’re all caught up” when there’s nothing left to show. |
+| **Fewer ads** | Filter sponsored Home posts and skip paid cards between Stories. |
+| **A five-minute pause** | Browse reels for five minutes, then blocking turns back on automatically. Resume it early whenever you want. |
 
-## Download and install
+Stories, DMs, search, and profiles use Instagram’s native interface. The feed, navigation, and ad filters have their own switches in Reelief settings.
 
-[Download Reelief v3.1.0 for arm64 Android](https://github.com/vsniranjan/reelief/releases/download/v3.1.0/Reelief-v3.1.0-arm64-v8a.apk) · [Release notes and checksum](https://github.com/vsniranjan/reelief/releases/tag/v3.1.0)
+## A few settings. Easy to find when you need them.
 
-This release declares Android 9+; testing so far covers Android 17 on a Nothing phone. Download the APK, open it on your phone, allow that browser/file manager to install apps if Android asks, and sign in with your own account. Reelief installs beside stock Instagram and requires no accessibility service. Existing Reelief users should install the APK as an update using the same signing key; uninstalling or clearing data can remove the saved session/history.
+Open **Profile**, then **press and hold the ☰ menu**.
 
-Releases through v2.1 belong to the discontinued accessibility app. Use the linked native-client beta for the current Reelief design. The APK contains no developer account, seen history, or pre-applied account cutoff.
+Change your filters, tap an info button for a quick explanation, or take a five-minute break from reel blocking. A regular tap on ☰ opens Instagram’s usual menu.
 
-## Development
+<p align="center">
+  <img src="assets/screenshots/settings.png" alt="Reelief settings with individual cards, monochrome switches, and a five-minute pause button" width="280">
+  &nbsp;&nbsp;
+  <img src="assets/screenshots/setting-info.png" alt="A styled info popup with a short explanation of reel blocking" width="280">
+</p>
 
-Requirements: Linux, Python 3.12+, JDK 21, Android SDK platform/build tools, and the pinned Morphe/Kotlin toolchain.
+<p align="center"><sub>Real captures from the Android test phone.</sub></p>
+
+## Get Reelief
+
+**[Download Reelief v3.1.0 · Android APK](https://github.com/vsniranjan/reelief/releases/download/v3.1.0/Reelief-v3.1.0-arm64-v8a.apk)**
+
+1. Download the APK to your Android phone.
+2. Open it and allow installation from your browser or file manager if Android asks.
+3. Launch **Reelief** and sign in with your Instagram account.
+
+Reelief installs alongside stock Instagram and requires no accessibility service. If you already use Reelief, install the new APK as an update to keep your session and local history. Uninstalling or clearing app data can remove them.
+
+[Release notes](https://github.com/vsniranjan/reelief/releases/tag/v3.1.0) · [APK checksum](https://github.com/vsniranjan/reelief/releases/download/v3.1.0/SHA256SUMS) · [Changelog](CHANGELOG.md)
+
+## Compatibility
+
+| | Supported build |
+| :--- | :--- |
+| **Android** | Android 9+ declared; tested on Android 17 on a Nothing phone |
+| **Architecture** | arm64-v8a |
+| **Instagram base** | 457.0.0.55.73 |
+| **Reelief release** | v3.1.0 |
+
+Reelief is a personal project targeting this exact Instagram build. The APK includes that base, so you can install the release directly.
+
+DM playback, swipe resistance, Stories ad filtering, and settings interactions have been checked on the test phone. Following-feed pagination, live Home ad delivery, and a Reel already open when a pause expires still need more runtime testing. The validation record documents the coverage and remaining checks. [Read the validation record →](native-patches/VALIDATION.md)
+
+## A note on your data
+
+Reelief still connects to Instagram and uses its services and permissions. Viewed-post history is stored locally, separately for each account, using hashed identifiers with a limit of 5,000 posts and 30 days. The release includes no developer account or preloaded history.
+
+## Build & contribute
+
+The native patch source lives in `native-patches/`. Contributions should target the pinned Instagram version and include validation for the behavior they change.
+
+[Build instructions](native-patches/README.md) · [Technical notes](docs/technical.md) · [Contributing](CONTRIBUTING.md)
+
+<details>
+<summary><strong>Development requirements & checks</strong></summary>
+
+Linux, Python 3.12+, JDK 21, Android SDK platform/build tools, and the pinned Morphe/Kotlin toolchain are required.
 
 ```sh
 python3 -m unittest discover -s native-patches/tests -v
 bash -n native-patches/prototype/build.sh
+git diff --check
 ```
 
-The bytecode discovery test needs the pinned JADX jar; it reports a skip when the jar is absent. [Build instructions](native-patches/README.md) cover tool setup, capture, auditing, patching, and signing. [Technical notes](docs/technical.md) describe the source layout and enforcement paths. [Contributing](CONTRIBUTING.md) covers validation and repository hygiene.
+The bytecode discovery test uses the pinned JADX jar and reports a skip when it is absent. The build guide covers tool setup, APK capture, auditing, patching, and signing.
 
-## Source and licensing
+</details>
 
-The old standalone accessibility implementation, its Gradle project, and its screenshots have been removed. Previous versions remain in Git history. Old `app-release.apk` releases belong to that discontinued app.
+<details>
+<summary><strong>Earlier versions</strong></summary>
 
-Reelief's native patch source is [GPL-3.0-only](LICENSE), with [upstream attribution](native-patches/NOTICE.md). Git-tracked source excludes Instagram binaries, account data, and signing keys. Release APKs contain the modified Instagram client; the patch license does not relicense its third-party components. Reelief is not affiliated with Meta or Instagram. A patched client still uses Instagram's services and permissions; it does not inherit the removed accessibility app's offline/privacy claims.
+Releases through v2.1 belong to the discontinued standalone accessibility app. Their source remains in Git history. Download v3.1.0 above for the current native client.
+
+</details>
+
+---
+
+Reelief is an independent project, unaffiliated with Meta or Instagram. The native patch source is licensed under [GPL-3.0-only](LICENSE), with [upstream attribution](native-patches/NOTICE.md). Release APKs include third-party Instagram components, which retain their own licensing.
