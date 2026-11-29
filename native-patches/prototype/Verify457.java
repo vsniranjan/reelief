@@ -33,6 +33,10 @@ class Verify457 {
     private static final String BRIDGE = "Ldev/niranjan/reelblocker/prototype/ReeliefBridge457;";
     private static final String PREFERENCES = "Ldev/niranjan/reelblocker/prototype/ReeliefPreferences;";
     private static final String ADS = "Ldev/niranjan/reelblocker/prototype/HomeAdFilter457;";
+    private static final String STORY_ADS = "Ldev/niranjan/reelblocker/prototype/StoryAdFilter457;";
+    private static final String MENU = "Ldev/niranjan/reelblocker/prototype/ReeliefMenu;";
+    private static final String PAUSE = "Ldev/niranjan/reelblocker/prototype/ReelPause;";
+    private static final String CLIPS_INPUT = "Ldev/niranjan/reelblocker/prototype/ClipsInput457;";
     private static final String FEED_ITEM = "LX/02AP;";
     private static final String SEEN_BRIDGE = "Ldev/niranjan/reelblocker/prototype/SeenPosts457;";
     private static final String SEEN = "Ldev/niranjan/reelblocker/prototype/SeenPosts;";
@@ -48,7 +52,8 @@ class Verify457 {
         var archive = DexFileFactory.loadDexContainer(apk, Opcodes.getDefault());
         Set<String> checked = Set.of("LX/04Ue;", "LX/0XUW;", "LX/0XUt;", "Ldev/niranjan/reelblocker/prototype/BrandingLabels;", "Ldev/niranjan/reelblocker/prototype/BrandingText;", "LX/08Lb;", SEEN_BRIDGE, SEEN, HISTORY, "LX/00u4;", "LX/06pO;", UI, PANEL, ADS, BRIDGE, PREFERENCES, FEED_ITEM, "LX/03di;", "LX/01Za;", "LX/02yd;", "LX/0Spy;",
                 "LX/0AHC;", "LX/00zK;", "LX/01yW;", "LX/0AHG;", "LX/0CBZ;",
-                "LX/06Fz;", HOME, "LX/0E24;");
+                "LX/06Fz;", HOME, "LX/0E24;", STORY_ADS, "LX/04ot;", "LX/0GRN;", "LX/071v;", "LX/0GTN;",
+                MENU, PAUSE, CLIPS_INPUT, "LX/0C9m;", "LX/0Btu;");
         for (String dex : archive.getDexEntryNames()) {
             for (ClassDef clazz : archive.getEntry(dex).getDexFile().getClasses()) {
                 if (checked.contains(clazz.getType()) && classes.put(clazz.getType(), clazz) != null)
@@ -207,6 +212,67 @@ class Verify457 {
                 "Missing native sponsorship metadata check");
     }
 
+    private static int branchTarget(List<Instruction> code, int branch) {
+        int address = 0;
+        for (int i = 0; i < branch; i++) address += code.get(i).getCodeUnits();
+        int target = address + ((OffsetInstruction) code.get(branch)).getCodeOffset();
+        address = 0;
+        for (int i = 0; i < code.size(); i++) {
+            if (address == target) return i;
+            address += code.get(i).getCodeUnits();
+        }
+        throw new IllegalStateException("Invalid Stories branch target");
+    }
+
+    private int storyGuard(List<Instruction> code, Opcode branchOpcode) {
+        int guard = -1;
+        for (int i = 0; i < code.size(); i++) {
+            if (!references(code.get(i), Opcode.INVOKE_STATIC, STORY_ADS + "->shouldHide(LX/04ot;)Z")) continue;
+            require(guard == -1 && code.get(i + 1).getOpcode() == Opcode.MOVE_RESULT
+                            && code.get(i + 2).getOpcode() == branchOpcode
+                            && ((OneRegisterInstruction) code.get(i + 1)).getRegisterA()
+                               == ((OneRegisterInstruction) code.get(i + 2)).getRegisterA(),
+                    "Invalid Stories ad guard");
+            guard = i;
+        }
+        require(guard >= 0, "Missing Stories ad guard");
+        return guard;
+    }
+
+    private void verifyStoryAds() {
+        var filter = code(STORY_ADS, "shouldHide", "Z", "LX/04ot;");
+        verifyFlag(filter, 0, "hideStoryAds");
+        require(references(filter.get(4), Opcode.INVOKE_VIRTUAL, "LX/04ot;->EiT()Z")
+                        && filter.get(6).getOpcode() == Opcode.RETURN
+                        && branchTarget(filter, 2) == 7 && branchTarget(filter, 3) == 7,
+                "Stories ad filter must use the native ad type and preserve null input");
+        require(code("LX/04ot;", "EiT", "Z").stream().anyMatch(i ->
+                        references(i, Opcode.SGET_OBJECT, "LX/04oy;->A04:LX/04oy;")),
+                "Native Stories ad type changed");
+
+        var insertion = code("LX/0GRN;", "ENj", "Ljava/lang/Integer;", "LX/0fKI;", "LX/04Ib;", "LX/05a3;", "I");
+        int pool = storyGuard(insertion, Opcode.IF_NEZ);
+        int reject = branchTarget(insertion, pool + 2);
+        require(references(insertion.get(pool + 4), Opcode.INVOKE_STATIC, "LX/06jI;->A05(" + SESSION + "Z)Z")
+                        && references(insertion.get(reject), Opcode.SGET_OBJECT, "LX/0007;->A03:Ljava/lang/Integer;")
+                        && insertion.get(reject + 1).getOpcode() == Opcode.RETURN_OBJECT,
+                "Stories pool insertion must return the native rejection status");
+
+        var backing = code("LX/071v;", "A01", "V", "LX/01bQ;", "I");
+        require(storyGuard(backing, Opcode.IF_EQZ) == 1
+                        && references(backing.get(0), Opcode.IGET_OBJECT, "LX/01bQ;->A0b:LX/04ot;")
+                        && backing.get(4).getOpcode() == Opcode.RETURN_VOID && branchTarget(backing, 3) == 5,
+                "Stories backing list must reject ads before changing the list");
+
+        var projection = code("LX/0GTN;", "A00", "V");
+        int projected = storyGuard(projection, Opcode.IF_NEZ);
+        require(references(projection.get(projected - 1), Opcode.IGET_OBJECT, "LX/01bQ;->A0b:LX/04ot;")
+                        && branchTarget(projection, projected + 2) == projected - 11
+                        && references(projection.get(projected - 11), Opcode.INVOKE_INTERFACE_RANGE,
+                                      "Ljava/util/Iterator;->hasNext()Z"),
+                "Stories projection must skip the ad candidate and continue its iterator");
+    }
+
     private void verifySeenPosts() {
         var delivery = code("LX/00u4;", "A08", "Z", "LX/02Y9;", "LX/049i;", "LX/00uD;",
                 "LX/03dA;", "LX/03jf;", "LX/06b8;", "Ljava/lang/Boolean;", "Ljava/lang/Boolean;",
@@ -292,6 +358,8 @@ class Verify457 {
         verifySeenPosts();
         verifyFollowingHome();
         verifyHomeAds();
+        verifyStoryAds();
+        verifySettings();
         launcher("LX/01Za;", "A0E", 3, VIEW, ACTIVITY, CONFIG, SESSION, "Z", "Z", "Z");
         launcher("LX/02yd;", "A0t", 3, ACTIVITY, CONFIG, SESSION);
         launcher("LX/02yd;", "A0s", 3, ACTIVITY, CONFIG, SESSION);
@@ -307,6 +375,8 @@ class Verify457 {
         require(calls(lock.get(6), "Landroidx/viewpager2/widget/ViewPager2;", "setUserInputEnabled")
                         && lock.get(7).getOpcode() == Opcode.RETURN_VOID,
                 "Clips pager input can be re-enabled while limited");
+        require(calls(lock.get(branchTarget(lock, 2) + 1), CLIPS_INPUT, "track"),
+                "A paused Clips pager must be tracked for re-locking");
         require(code("LX/0AHG;", "A0k", "V", "Landroid/os/BaseBundle;", VIEW, "LX/00ky;",
                         "LX/0AHG;", "LX/0Nta;", "LX/0Diu;", "LX/0AL1;").stream()
                         .anyMatch(instruction -> calls(instruction, "LX/0CBZ;", "A01")),
@@ -335,8 +405,26 @@ class Verify457 {
         var binder = code("LX/01yW;", "<init>", "V", VIEW);
         require(binder.stream().anyMatch(instruction -> calls(instruction, UI, "hideTab")),
                 "Navbar constructor has no view guard");
-        System.out.println("Verified Reelief template branding, seen-post delivery/view hooks, Following Home, Home ad filter, six launch guards, two factory guards, blocked view, and "
+        System.out.println("Verified Reelief settings, reel pause, template branding, seen-post delivery/view hooks, Following Home, Home and Stories ad filters, six launch guards, two factory guards, blocked view, and "
                 + filteredReturns + " tab-list returns in the APK DEX");
+    }
+
+    private void verifySettings() {
+        String group = "Lcom/instagram/common/ui/base/IgLinearLayout;";
+        long modern = code("LX/0C9m;", "A03", "V", "Landroid/app/Activity;", "Landroid/content/Context;",
+                SESSION, group, group, "LX/0CEz;", LIST, "Lkotlin/jvm/functions/Function1;")
+                .stream().filter(i -> calls(i, MENU, "bindProfileMenu")).count();
+        long legacy = code("LX/0Btu;", "Ahx", "V", "LX/01pF;")
+                .stream().filter(i -> calls(i, MENU, "bindProfileMenu")).count();
+        require(modern == 1 && legacy == 2, "Missing the profile menu long-press routes");
+        require("Landroid/app/Activity;".equals(type(MENU).getSuperclass()), "Settings must be an Activity");
+        require(code(PREFERENCES, "limitReels", "Z").stream().anyMatch(i -> calls(i, PAUSE, "remainingMillis"))
+                        && code(PAUSE, "remainingMillis", "J").stream()
+                            .anyMatch(i -> calls(i, "Landroid/os/SystemClock;", "elapsedRealtime")),
+                "Blocking must use the monotonic pause deadline");
+        require(code(CLIPS_INPUT, "run", "V").stream()
+                        .anyMatch(i -> calls(i, "Landroidx/viewpager2/widget/ViewPager2;", "setUserInputEnabled")),
+                "Missing pager lock on pause expiry");
     }
 
     public static void main(String[] args) throws Exception {

@@ -8,9 +8,11 @@ import android.database.Cursor;
 import android.net.Uri;
 
 public final class ReeliefPreferences extends ContentProvider {
-    private static final String HIDE_TAB = "hide_reels_tab";
-    private static final String FOLLOWING_ONLY = "following_only";
-    private static final String HIDE_ADS = "hide_home_ads";
+    static final String HIDE_TAB = "hide_reels_tab";
+    static final String FOLLOWING_ONLY = "following_only";
+    static final String HIDE_ADS = "hide_home_ads";
+    static final String HIDE_STORY_ADS = "hide_story_ads";
+    static final String HIDE_SEEN = "hide_seen_posts";
 
     private static volatile SharedPreferences preferences;
     private static volatile boolean activeHideTab = true;
@@ -24,21 +26,31 @@ public final class ReeliefPreferences extends ContentProvider {
         return true;
     }
 
-    private static boolean enabled(String key) {
+    static boolean enabled(String key) {
         SharedPreferences store = preferences;
         return store == null || store.getBoolean(key, true);
     }
 
-    private static void activateLayout() {
+    static void setEnabled(String key, boolean enabled) {
+        SharedPreferences store = preferences;
+        if (store != null) store.edit().putBoolean(key, enabled).apply();
+    }
+
+    static boolean layoutChanged() {
+        return activeHideTab != enabled(HIDE_TAB) || activeFollowingOnly != enabled(FOLLOWING_ONLY);
+    }
+
+    static void activateLayout() {
         activeHideTab = enabled(HIDE_TAB);
         activeFollowingOnly = enabled(FOLLOWING_ONLY);
     }
 
     public static boolean hideTab() { return activeHideTab; }
     public static boolean followingOnly() { return activeFollowingOnly; }
-    // Reel limiting is always enabled in the current app design.
-    public static boolean limitReels() { return true; }
+    public static boolean limitReels() { return ReelPause.remainingMillis() == 0; }
     public static boolean hideAds() { return enabled(HIDE_ADS); }
+    public static boolean hideStoryAds() { return enabled(HIDE_STORY_ADS); }
+    public static boolean hideSeen() { return enabled(HIDE_SEEN); }
 
     @Override public String getType(Uri uri) { return null; }
     @Override public Cursor query(Uri uri, String[] fields, String selection, String[] args, String sort) {

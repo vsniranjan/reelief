@@ -1,12 +1,12 @@
 # Reelief validation record
 
-The supported development target is **Instagram 457.0.0.55.73**, arm64, with output package `com.instagram.android.reelsblocker`. The latest recorded device observations are from **2026-11-26 on Android 17**. This record summarizes existing local evidence; repository cleanup is not a new device test.
+The supported development target is **Instagram 457.0.0.55.73**, arm64, with output package `com.instagram.android.reelsblocker`. The latest recorded device observations are from **2026-11-28 on Android 17**.
 
 ## Current behavior
 
 Reel limiting stays enabled. Known DM and Home-feed source names may open a single reel; unknown sources are blocked. Viewer paging and identified next/previous/auto-advance commands are intercepted. Home defaults to Following, Home responses are filtered for identified ad formats, and the Reels tab is removed. Existing saved Home/tab/ad preferences remain readable.
 
-The earlier controls sheet has been removed from the current UI. Its historical switch checks do not establish that a settings entry exists in this build. Pause/cooldown/disable flows from the removed accessibility app are not native features.
+Release v3.0.0 has no controls entry. The development settings build restores the controls behind a long press on the native profile menu, with a timed pause for reel blocking.
 
 ## Recorded evidence
 
@@ -93,3 +93,23 @@ The bottom startup lettering is 50% smaller: legacy splash dimensions are 63 × 
 All 33 automated tests passed. The synthetic Android ART bridge checks passed on the connected Android 17 phone, including footer hiding, other-module isolation, nonterminal/new-post/empty-page behavior, and uninitialized-loader fail-open handling. The six-patch build, independent output DEX verifier, and same-key APK signature checks passed. The final APK was supplied to the user for installation; no maintainer-installed visual or cold-start verification is claimed for these changes. Existing acceptance gaps above remain open.
 
 Published artifact name: `Reelief-v3.0.0-arm64-v8a.apk`; SHA-256 `43e8bd643bf5025e0ecb9259db1b53663626b438e9cee6403c5749935ab807a8`. Package `com.instagram.android.reelsblocker`, base version `457.0.0.55.73`, version code `386314341`, arm64-v8a. No signing material or on-device account data is included.
+
+## Stories ad filter development build — 2026-11-28
+
+The signed build from the pinned Instagram 457 assembly passed all 33 repository tests and the independent DEX verifier. The verifier checks that the pool inserter returns its native rejection status, the backing list skips ads before modification, and the viewer projection advances past paid candidates. An Android ART smoke test of the actual classifier passed paid, organic, null, and disabled cases with a synthetic Story model.
+
+The APK installed as an in-place update on the Nothing test phone with its original install time preserved. The user reported that paid cards were absent with the filter enabled and appeared frequently after disabling it on the same phone. The user then re-enabled the filter.
+
+## Settings development build — 2026-11-28
+
+The settings build passed all 33 repository tests and the independent DEX verifier. The Android ART checks covered the seen-post preference and history retention, the five-minute deadline, early resume, and expiry. On the Nothing test phone, a normal tap opened Instagram's profile menu, a long press opened Reelief settings, and the Stories ads and Reels tab switches changed state and were restored. A real five-minute pause in the preceding visual revision returned the page to **Reel blocking on** automatically. The final build passed the on-device pause and early resume checks. Hardware captures verified the short labels and switch contrast in dark mode and in light mode with 130% text scaling. Live pager behavior for a Reel already open at expiry was not exercised on the phone.
+
+The settings card revision adds a separate info action for all six controls, with explanations in native dialogs. Switch colors are monochrome. The pause countdown appears in the existing button so starting a pause keeps the settings layout stable. The revision passed all 33 repository tests and the output DEX verifier.
+
+Hardware checks of the card revision confirmed all six info dialogs, dismissal through the button, Back, and outside taps, and stable toggle bounds before and after pausing at default and 130% text scale. The final signed update uses concise explanations in styled monochrome dialogs. Its installation and short pause/Stories descriptions were verified on the phone.
+
+## v3.1.0 release artifact — 2026-11-29
+
+A fresh seven-patch build passed all 33 automated tests and the independent generated DEX verifier. Alignment and same-key signature checks passed. The rebuilt signed APK has the same digest as the final settings build tested on the phone.
+
+Published artifact name: `Reelief-v3.1.0-arm64-v8a.apk`; SHA-256 `33fdd837447ddb90579110bdb8b866af6cdc4af38df08b08c8270307e1bc2fdb`. Package `com.instagram.android.reelsblocker`, base version `457.0.0.55.73`, version code `386314341`, arm64-v8a. Existing runtime coverage limits above remain open.

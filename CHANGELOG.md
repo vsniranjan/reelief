@@ -1,5 +1,15 @@
 # Changelog
 
+## v3.1.0 — 2026-11-29
+
+- Filter paid cards between Stories before they enter the viewer.
+- Restore Reelief settings behind a long press on the profile menu, with monochrome switches, individual cards, and concise info popups.
+- Pause reel blocking for five minutes, with automatic re-enabling and an early resume action. The countdown stays inside the button to prevent layout shifts.
+- Add controls for the Reels tab, Following Home, seen-post filtering, Home ads, and Stories ads.
+- Verify native profile navigation, preference changes, popup dismissal, dark/light themes, larger text, and timed pause behavior on the test phone.
+
+Based on Instagram 457.0.0.55.73 for arm64. The underlying Android version metadata stays pinned; this tag identifies the Reelief patch revision. See `native-patches/VALIDATION.md` for runtime coverage and remaining checks.
+
 ## v3.0.0 — 2026-11-26
 
 - Hide the lingering load-more spinner below the local caught-up marker on Following Home; native pull-to-refresh and request pagination remain available.

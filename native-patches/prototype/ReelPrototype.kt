@@ -98,6 +98,11 @@ val personalClone = resourcePatch(name = "Reel Blocker clone") {
             settings.setAttribute("android:authorities", "$clone.reelief.preferences")
             settings.setAttribute("android:exported", "false")
             app.appendChild(settings)
+            val controls = document.createElement("activity")
+            controls.setAttribute("android:name", "dev.niranjan.reelblocker.prototype.ReeliefMenu")
+            controls.setAttribute("android:theme", "@android:style/Theme.Material.NoActionBar")
+            controls.setAttribute("android:exported", "false")
+            app.appendChild(controls)
         }
         val context = dex ?: throw PatchException("Missing bytecode context for clone")
         context.classDefForEach { clazz ->
@@ -188,6 +193,47 @@ val reelEntryPrototype = bytecodePatch(name = "Reels 457 entry prototype") {
             .singleOrNull() ?: throw PatchException("Expected one navbar constructor exit")
         binder.addInstructions(exit, "invoke-static/range {p1 .. p1}, $extension->hideTab($view)V")
 
+        // The modern profile toolbar identifies its own menu with a dedicated
+        // model. On the older toolbar, reuse the profile-only debug long press.
+        val bindMenu = "Ldev/niranjan/reelblocker/prototype/ReeliefMenu;->bindProfileMenu($view)V"
+        val image = "Lcom/instagram/common/ui/base/IgLinearLayout;"
+        val profileBar = method("LX/0C9m;", "A03", "Landroid/app/Activity;", "Landroid/content/Context;",
+            session, image, image, "LX/0CEz;", list, "Lkotlin/jvm/functions/Function1;")
+        val profile = profileBar.implementation!!.instructions
+        val menuType = profile.indices.singleOrNull {
+            profile[it].opcode == Opcode.INSTANCE_OF &&
+                (profile[it] as ReferenceInstruction).reference.toString() == "LX/0CFx;"
+        } ?: throw PatchException("Expected one native profile menu model")
+        val menuImage = profile[menuType + 4] as? OneRegisterInstruction
+        if (menuImage?.opcode != Opcode.MOVE_RESULT_OBJECT ||
+            (profile[menuType + 3] as? ReferenceInstruction)?.reference.toString() !=
+            "LX/0C9m;->A00(Landroid/content/Context;${session}LX/0CEz;LX/0Lj1;)Landroid/widget/ImageView;")
+            throw PatchException("Profile menu image binding changed")
+        profileBar.addInstructions(menuType + 5, "invoke-static {v${menuImage.registerA}}, $bindMenu")
+
+        val legacyBar = method("LX/0Btu;", "Ahx", "LX/01pF;")
+        val legacy = legacyBar.implementation!!.instructions
+        val direct = legacy.indices.singleOrNull {
+            legacy[it].opcode == Opcode.IPUT_OBJECT &&
+                (legacy[it] as ReferenceInstruction).reference.toString() == "LX/0Btu;->A02:$view"
+        } ?: throw PatchException("Expected one legacy profile menu image")
+        val alternate = legacy.indices.singleOrNull {
+            legacy[it].opcode == Opcode.CHECK_CAST &&
+                (legacy[it] as ReferenceInstruction).reference.toString() ==
+                "Lcom/instagram/profile/ui/fadeinfollowbutton/FadeInFollowButton;" &&
+                (legacy.getOrNull(it - 1) as? ReferenceInstruction)?.reference.toString() ==
+                "LX/01pF;->A0f(${view}LX/0H7W;LX/01pF;Z)V"
+        } ?: throw PatchException("Expected one alternate legacy profile menu image")
+        val directImage = legacy[direct - 1] as? OneRegisterInstruction
+        if (directImage?.opcode != Opcode.MOVE_RESULT_OBJECT ||
+            directImage.registerA != (legacy[direct] as TwoRegisterInstruction).registerA)
+            throw PatchException("Legacy profile menu binding changed")
+        val legacyHooks = listOf(direct to directImage.registerA,
+            alternate to (legacy[alternate] as OneRegisterInstruction).registerA)
+        for ((index, register) in legacyHooks.sortedByDescending { it.first }) {
+            legacyBar.addInstructions(index, "invoke-static {v$register}, $bindMenu")
+        }
+
         method("LX/01Za;", "A0E", view, activity, config, session, "Z", "Z", "Z").blockLaunch("p1", "p2")
         method("LX/02yd;", "A0t", activity, config, session).blockLaunch("p0", "p1")
         method("LX/02yd;", "A0s", activity, config, session).blockLaunch("p0", "p1")
@@ -226,7 +272,12 @@ val reelEntryPrototype = bytecodePatch(name = "Reels 457 entry prototype") {
         } ?: throw PatchException("Expected one clips pager assignment")
         val wrapper = (binding.value as TwoRegisterInstruction).registerB
         bind.addInstructions(binding.index + 1, "invoke-static/range {v$wrapper .. v$wrapper}, $clipsPager->A01($clipsPager)V")
-        method(clipsPager, "A01", clipsPager).whenReelsLimited("""
+        val updatePager = method(clipsPager, "A01", clipsPager)
+        updatePager.addInstructions(0, """
+            iget-object v2, p0, $clipsPager->A0H:$pager
+            invoke-static {v2}, Ldev/niranjan/reelblocker/prototype/ClipsInput457;->track($pager)V
+        """.trimIndent())
+        updatePager.whenReelsLimited("""
             iget-object v2, p0, $clipsPager->A0H:$pager
             if-eqz v2, :done
             const/4 v0, 0x0
@@ -332,6 +383,76 @@ val homeFeedAds = bytecodePatch(name = "Home feed ads 457") {
             invoke-static/range {v$register .. v$register}, Ldev/niranjan/reelblocker/prototype/HomeAdFilter457;->keepOrganic(LX/02AP;)LX/02AP;
             move-result-object v$register
         """.trimIndent())
+    }
+}
+
+val storyAds = bytecodePatch(name = "Stories ads 457") {
+    compatibleWith(target)
+    dependsOn(reelEntryPrototype)
+    execute {
+        val reel = "LX/04ot;"
+        val story = "LX/01bQ;"
+        val storyReel = "$story->A0b:$reel"
+        val hide = "Ldev/niranjan/reelblocker/prototype/StoryAdFilter457;->shouldHide($reel)Z"
+        val adType = exactMethod(reel, "EiT", "Z").implementation!!.instructions
+        if (adType.none { it.opcode == Opcode.SGET_OBJECT &&
+                (it as? ReferenceInstruction)?.reference.toString() == "LX/04oy;->A04:LX/04oy;" })
+            throw PatchException("Missing Stories ADS_REEL type check")
+
+        // Decline paid pool entries through the native rejection path before
+        // the inserter changes indexes, records delivery, or notifies the adapter.
+        val inserter = exactMethod("LX/0GRN;", "ENj", "Ljava/lang/Integer;", "LX/0fKI;", "LX/04Ib;", "LX/05a3;", "I")
+        val insertion = inserter.implementation!!.instructions
+        val gate = insertion.indices.singleOrNull {
+            (insertion[it] as? ReferenceInstruction)?.reference.toString() == "LX/06jI;->A05(${session}Z)Z"
+        } ?: throw PatchException("Expected one Stories pool insertion gate")
+        val rejection = insertion[gate + 3]
+        val reelLoad = insertion.take(gate).filterIsInstance<TwoRegisterInstruction>().singleOrNull {
+            it.opcode == Opcode.IGET_OBJECT && (it as? ReferenceInstruction)?.reference.toString() == storyReel
+        }
+        if (reelLoad?.registerA != 6 || insertion[gate - 1].opcode != Opcode.IGET_BOOLEAN ||
+            (insertion[gate - 1] as TwoRegisterInstruction).registerA != 0 ||
+            (rejection as? ReferenceInstruction)?.reference.toString() != "LX/0007;->A03:Ljava/lang/Integer;" ||
+            insertion[gate + 4].opcode != Opcode.RETURN_OBJECT)
+            throw PatchException("Stories pool insertion rejection path changed")
+        inserter.addInstructionsWithLabels(gate - 1, """
+            invoke-static {v6}, $hide
+            move-result v0
+            if-nez v0, :reject_ad
+        """.trimIndent(), ExternalLabel("reject_ad", rejection))
+
+        // Other viewer routes can add models directly to the backing list.
+        val append = exactMethod("LX/071v;", "A01", "V", story, "I")
+        val backing = append.implementation!!
+        if (backing.registerCount != 11 || (backing.instructions.first() as? ReferenceInstruction)
+                ?.reference.toString() != "LX/071v;->A04:Ljava/util/concurrent/ConcurrentHashMap;")
+            throw PatchException("Stories backing list insertion changed")
+        append.addInstructionsWithLabels(0, """
+            iget-object v0, p1, $storyReel
+            invoke-static {v0}, $hide
+            move-result v0
+            if-eqz v0, :append_story
+            return-void
+        """.trimIndent(), ExternalLabel("append_story", backing.instructions.first()))
+
+        // The projection has its own list and ID maps. Skip the candidate at
+        // the iterator so all of those structures use the same set of stories.
+        val project = method("LX/0GTN;", "A00")
+        val projection = project.implementation!!.instructions
+        val readReel = projection.indices.singleOrNull {
+            (projection[it] as? ReferenceInstruction)?.reference.toString() == storyReel
+        } ?: throw PatchException("Expected one Stories pool projection model read")
+        val loop = projection[readReel - 10]
+        if (loop.opcode != Opcode.INVOKE_INTERFACE_RANGE ||
+            (loop as? ReferenceInstruction)?.reference.toString() != "Ljava/util/Iterator;->hasNext()Z" ||
+            (projection[readReel] as? TwoRegisterInstruction)?.registerA != 3 ||
+            (projection[readReel + 1] as? ReferenceInstruction)?.reference.toString() != "LX/04ot;->A0o:LX/01MJ;")
+            throw PatchException("Stories pool projection iterator changed")
+        project.addInstructionsWithLabels(readReel + 1, """
+            invoke-static {v3}, $hide
+            move-result v0
+            if-nez v0, :next_story
+        """.trimIndent(), ExternalLabel("next_story", loop))
     }
 }
 

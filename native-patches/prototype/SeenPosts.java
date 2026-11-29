@@ -28,11 +28,11 @@ public final class SeenPosts {
     }
 
     public static boolean isFollowing(String module) {
-        return SeenPostHistory.isFollowing(module);
+        return ReeliefPreferences.hideSeen() && SeenPostHistory.isFollowing(module);
     }
 
     public static boolean isViewed(String module, String event) {
-        return SeenPostHistory.isViewed(module, event);
+        return ReeliefPreferences.hideSeen() && SeenPostHistory.isViewed(module, event);
     }
 
     public static synchronized void beginFollowing(String account) {

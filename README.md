@@ -16,19 +16,20 @@ Reelief runs beside stock Instagram as a separate app. It uses Instagram's own i
 - **Following Home:** Home uses Instagram's native single-page Following feed.
 - **Hide seen posts:** qualified views are remembered locally and excluded from later Following-feed deliveries, including cached pages. Posts stay in place while you scroll. Individual-view history is separate per account and bounded to 5,000 posts / 30 days. An explicit per-account mark-all cutoff can also hide all posts published up to that moment, including unloaded posts. An all-hidden page shows “You're all caught up” without a lingering load-more spinner. Pull down to refresh when needed. Profiles and DMs are unaffected.
 - **Home ad filtering:** sponsored metadata and three dedicated ad-unit formats are filtered from Home responses.
+- **Stories ad filtering:** paid Story cards are skipped before they enter the viewer.
 - **Simple blocking screen:** restricted routes show “Reels are blocked” with a Back action.
 
-Reel limiting stays enabled. The current build has no settings sheet, pause timer, cooldown, counters, or disable flow. Existing saved Home/tab/ad preferences are retained for installed prototypes; new installations default to all three features enabled.
+Open your **Profile** and press and hold the **☰ menu** to open Reelief settings. You can change the navigation, Following, seen-post, and ad filters there. Reel blocking can be paused for five minutes or resumed early. It also turns back on when the app starts in a new process.
 
 ## Status and compatibility
 
 This is a **personal Android client**, targeting exactly **Instagram 457.0.0.55.73 / arm64-v8a**. It is not a general-purpose patch for arbitrary Instagram versions. The launcher name is **Reelief**; the package remains `com.instagram.android.reelsblocker` to preserve installed-app identity.
 
-DM playback and swipe resistance have been observed on Android 17. Live ad delivery, populated Following-feed pagination, Home-feed reel playback, and complete navigation/lifecycle coverage still need verification. See the [validation record](native-patches/VALIDATION.md) for evidence and limitations. A shareable [v3.0.0 release](https://github.com/vsniranjan/reelief/releases/tag/v3.0.0) is available.
+DM playback, swipe resistance, Stories ad filtering, and settings interactions have been observed on Android 17. Populated Following-feed pagination, live Home ads, Home-feed reel playback, and complete navigation/lifecycle coverage still need verification. See the [validation record](native-patches/VALIDATION.md) for evidence and limitations. A shareable [v3.1.0 release](https://github.com/vsniranjan/reelief/releases/tag/v3.1.0) is available.
 
 ## Download and install
 
-[Download Reelief v3.0.0 for arm64 Android](https://github.com/vsniranjan/reelief/releases/download/v3.0.0/Reelief-v3.0.0-arm64-v8a.apk) · [Release notes and checksum](https://github.com/vsniranjan/reelief/releases/tag/v3.0.0)
+[Download Reelief v3.1.0 for arm64 Android](https://github.com/vsniranjan/reelief/releases/download/v3.1.0/Reelief-v3.1.0-arm64-v8a.apk) · [Release notes and checksum](https://github.com/vsniranjan/reelief/releases/tag/v3.1.0)
 
 This release declares Android 9+; testing so far covers Android 17 on a Nothing phone. Download the APK, open it on your phone, allow that browser/file manager to install apps if Android asks, and sign in with your own account. Reelief installs beside stock Instagram and requires no accessibility service. Existing Reelief users should install the APK as an update using the same signing key; uninstalling or clearing data can remove the saved session/history.
 

@@ -5,6 +5,7 @@ import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.SharedPreferences;
 import android.os.Looper;
+import android.os.SystemClock;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -72,6 +73,15 @@ public final class SeenPostsDeviceTest {
         Object footer = make("X.06eT", "A00", make("X.TestLazy", "value", adapter),
                 "A02", make("X.TestLazy", "value", controller));
         check((Boolean) suppressFooter.invoke(null, footer), "caught-up Following footer is hidden");
+        java.lang.reflect.Field settings = ReeliefPreferences.class.getDeclaredField("preferences");
+        settings.setAccessible(true);
+        settings.set(null, new MemoryPreferences());
+        ReeliefPreferences.setEnabled(ReeliefPreferences.HIDE_SEEN, false);
+        check(!ReeliefPreferences.hideSeen(), "the synthetic settings store disables history");
+        check(filter.invoke(null, loader, original) == original, "disabled history preserves the native feed");
+        check(!(Boolean) suppressFooter.invoke(null, footer), "disabled history preserves the native footer");
+        ReeliefPreferences.setEnabled(ReeliefPreferences.HIDE_SEEN, true);
+        check(((List<?>) filter.invoke(null, loader, original)).size() == 1, "re-enabling retains view history");
         module.getClass().getField("name").set(module, "explore");
         check(!(Boolean) suppressFooter.invoke(null, footer), "other feed footers remain native");
         module.getClass().getField("name").set(module, "feed_timeline_following");
@@ -124,6 +134,26 @@ public final class SeenPostsDeviceTest {
         check(filter.invoke(null, loader, (Object) null) == null, "null list must remain null");
         System.out.println("Seen-post ART bridge checks passed: visibility, account isolation, non-post units, "
                 + "empty pages, immutable input, scope, carousel parent, persistence and fail-open behavior");
+        checkReelPause();
+    }
+
+    private static void checkReelPause() throws Exception {
+        check(ReeliefPreferences.limitReels(), "a fresh process starts with blocking on");
+        ReelPause.pause();
+        long remaining = ReelPause.remainingMillis();
+        check(remaining > 299_000 && remaining <= 300_000 && !ReeliefPreferences.limitReels(),
+                "the pause opens a five-minute window");
+        java.lang.reflect.Field deadline = ReelPause.class.getDeclaredField("deadline");
+        deadline.setAccessible(true);
+        long firstDeadline = deadline.getLong(null);
+        ReelPause.pause();
+        check(deadline.getLong(null) == firstDeadline, "an active pause cannot be extended");
+        deadline.setLong(null, SystemClock.elapsedRealtime() - 1);
+        check(ReeliefPreferences.limitReels(), "an expired pause closes even before its UI callback");
+        ReelPause.pause();
+        ReelPause.resume();
+        check(ReeliefPreferences.limitReels(), "resume closes the pause immediately");
+        System.out.println("Reel pause ART checks passed: five-minute deadline, early resume and expiry");
     }
 
     private static final class MemoryPreferences implements SharedPreferences, SharedPreferences.Editor {
@@ -134,7 +164,7 @@ public final class SeenPostsDeviceTest {
         public int getInt(String key, int fallback) { return fallback; }
         public long getLong(String key, long fallback) { return (Long) values.getOrDefault(key, fallback); }
         public float getFloat(String key, float fallback) { return fallback; }
-        public boolean getBoolean(String key, boolean fallback) { return fallback; }
+        public boolean getBoolean(String key, boolean fallback) { return (Boolean) values.getOrDefault(key, fallback); }
         public boolean contains(String key) { return values.containsKey(key); }
         public Editor edit() { return this; }
         public void registerOnSharedPreferenceChangeListener(OnSharedPreferenceChangeListener listener) {}
@@ -144,7 +174,7 @@ public final class SeenPostsDeviceTest {
         public Editor putInt(String key, int value) { return this; }
         public Editor putLong(String key, long value) { values.put(key, value); return this; }
         public Editor putFloat(String key, float value) { return this; }
-        public Editor putBoolean(String key, boolean value) { return this; }
+        public Editor putBoolean(String key, boolean value) { values.put(key, value); return this; }
         public Editor remove(String key) { values.remove(key); return this; }
         public Editor clear() { values.clear(); return this; }
         public boolean commit() { return true; }

@@ -156,6 +156,7 @@ def build(android_jar, destination):
     morphe = ROOT / ".cache/tools/morphe-desktop-2.2.0-all.jar"
     subprocess.run(["javac", "--release", "8", "-cp", str(android_jar), "-d", str(classes),
                     str(ROOT / "prototype/SeenPostHistory.java"), str(ROOT / "prototype/SeenPosts.java"),
+                    str(ROOT / "prototype/ReeliefPreferences.java"), str(ROOT / "prototype/ReelPause.java"),
                     str(ROOT / "tests/device/SeenPostsDeviceTest.java")], check=True)
     subprocess.run(["jar", "--create", "--file", str(destination / "test-classes.jar"), "-C", str(classes), "."], check=True)
     subprocess.run(["java", "-cp", str(morphe), str(ROOT / "prototype/AssembleExtension.java"),

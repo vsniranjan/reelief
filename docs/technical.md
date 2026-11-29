@@ -15,10 +15,13 @@
 | `native-patches/prototype/BlockedFragment457.smali` | Native blocked fragment and configuration/bundle source guards |
 | `native-patches/prototype/ReeliefBridge457.smali` | Native Following-feed enum bridge |
 | `native-patches/prototype/HomeAdFilter457.smali` | Home response item classification |
+| `native-patches/prototype/StoryAdFilter457.smali` | Native paid Story classification |
 | `native-patches/prototype/SeenPostHistory.java` | Account-scoped, bounded history of viewed post digests |
 | `native-patches/prototype/SeenPosts.java` | Private persistence and qualified-view policy adapter |
 | `native-patches/prototype/SeenPosts457.smali` | Native Following delivery and viewed-impression bridges |
 | `native-patches/prototype/ReeliefPreferences.java` | Internal preference initialization; preserves earlier installed values |
+| `native-patches/prototype/ReeliefMenu.java` | Profile menu shortcut and native settings Activity |
+| `native-patches/prototype/ReelPause.java` | Five-minute pause deadline and pager relocking |
 | `native-patches/prototype/Verify457.java` | Independent inspection of generated DEX hooks |
 | `native-patches/tests/` | Preparation and synthetic bytecode discovery tests |
 
@@ -40,6 +43,10 @@ Home uses Instagram's native one-page switcher with Following selected before pa
 
 Home ad filtering runs immediately after an item is parsed and before Instagram's existing null-item guard. Sponsored metadata and three dedicated ad-unit fields cause the filter to return null. This scope does not imply filtering Stories, Explore, DMs, or every advertising format.
 
+## Stories
+
+The Stories patch uses Instagram's native `ADS_REEL` type check. The Stories pool inserter (`0GRN.ENj`) returns its existing rejection status for that type before updating indexes or delivery state. A guard at the backing list (`071v.A01`) covers direct insertions, and the viewer's projection (`0GTN.A00`) skips paid pool entries before deriving its list and ID mappings. The independent internal `hide_story_ads` preference defaults on. Paid partnership disclosures on ordinary Stories are outside this type check.
+
 ## Hiding viewed posts
 
 The `Hide seen Following posts 457` patch filters only the incoming page argument of `LX/00u4;->A08`, Instagram's Home loader. The existing adapter list is not mutated. This covers both network and native cache delivery and preserves non-post feed units and response pagination metadata. Filtering is restricted to the exact `feed_timeline_following` module. If removal empties a page, the bridge inserts a stable `reelief_caught_up` item using Instagram's modern `XDTEndOfFeedDemarcator` model (`04GQ`/`0041`). A real adapter item is necessary: delivering an empty list leaves the initial native `local_shimmer` row visible. The native renderer supplies theme-aware checkmark, heading, and explanatory copy; Stories and refresh remain native. Genuinely empty unfiltered responses are left unchanged.
@@ -54,7 +61,11 @@ The feed is filtered on delivery, not while an existing page remains on screen. 
 
 ## Stored state and UI
 
-A non-exported content provider initializes private preferences at startup. Existing `hide_reels_tab`, `following_only`, and `hide_home_ads` values remain readable for installed prototypes, defaulting to true. Reel limiting always returns true, regardless of older `limit_reels` values. The unused settings sheet and its bridge have been removed; there are no preference writers in the current UI.
+A non-exported content provider initializes private preferences at startup. The restored settings Activity is also non-exported. Pressing and holding the native menu button on the user's own profile opens it. The older profile toolbar's debug long press opens the same page. A normal tap still opens Instagram's menu.
+
+The page writes existing Home, tab, and ad preferences and adds a seen-post switch. The ad and history filters read the saved values at delivery time. Turning history off preserves its data and stops new view recording until it is switched back on. Tab and Home layout changes take effect when the main task is rebuilt with **Apply layout changes**, or on a cold start.
+
+Reel blocking consults a five-minute deadline measured with Android's elapsed clock. The pause is stored in memory, so a cold start resumes blocking. An active pause cannot be extended. Reel entry guards and explicit paging consult the deadline, and the viewer pager is relocked at expiry or on early resume. If the device sleeps across the deadline, the window-focus check relocks a paused pager when it returns.
 
 ## Build and validation boundaries
 
