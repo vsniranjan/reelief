@@ -11,6 +11,7 @@ public final class ReeliefPreferences extends ContentProvider {
     static final String HIDE_TAB = "hide_reels_tab";
     static final String FOLLOWING_ONLY = "following_only";
     static final String HIDE_ADS = "hide_home_ads";
+    static final String HIDE_REELS_ADS = "hide_reels_ads";
     static final String HIDE_STORY_ADS = "hide_story_ads";
     static final String HIDE_SEEN = "hide_seen_posts";
 
@@ -49,6 +50,7 @@ public final class ReeliefPreferences extends ContentProvider {
     public static boolean followingOnly() { return activeFollowingOnly; }
     public static boolean limitReels() { return ReelPause.remainingMillis() == 0; }
     public static boolean hideAds() { return enabled(HIDE_ADS); }
+    public static boolean hideReelsAds() { return enabled(HIDE_REELS_ADS); }
     public static boolean hideStoryAds() { return enabled(HIDE_STORY_ADS); }
     public static boolean hideSeen() { return enabled(HIDE_SEEN); }
 

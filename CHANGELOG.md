@@ -1,5 +1,9 @@
 # Changelog
 
+## v3.2.0 — 2026-11-29
+
+- Add a separate “Hide Reels ads” switch, enabled by default. Sponsored reels are filtered independently of reel blocking, including during a five-minute pause.
+
 ## v3.1.1 — 2026-11-29
 
 - Use Reelief's transparent R for status-bar notification icons, including direct messages.

@@ -83,7 +83,7 @@ bash native-patches/prototype/build.sh \
   /path/to/audited-assembly.apk native-patches/.local/reelief-build
 ```
 
-The output directory must be fresh. The script compiles the extension, applies exactly the clone, reel-entry, Following Home, Home ad, Stories ad, hide-seen Following, and Reelief branding patches, checks package and label metadata, and runs `Verify457.java` against the output DEX. The result is `result-unsigned.apk`; it is not installable until aligned and signed.
+The output directory must be fresh. The script compiles the extension, applies exactly the clone, reel-entry, Following Home, Home ad, Reels ad, Stories ad, hide-seen Following, and Reelief branding patches, checks package and label metadata, and runs `Verify457.java` against the output DEX. The result is `result-unsigned.apk`; it is not installable until aligned and signed.
 
 Keep the existing package and use the same persistent signing key for updates. Align with `zipalign`, sign with `apksigner`, and verify the signature using Android build tools. Keep personal keys outside the repository. Installing is a separate device action:
 

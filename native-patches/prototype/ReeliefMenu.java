@@ -143,6 +143,8 @@ public final class ReeliefMenu extends Activity {
         section(content, "Ads");
         addOption(content, ReeliefPreferences.HIDE_ADS, "Hide Home ads",
                 "Hide sponsored posts on Home.");
+        addOption(content, ReeliefPreferences.HIDE_REELS_ADS, "Hide Reels ads",
+                "Skip sponsored reels, including while reel blocking is paused.");
         addOption(content, ReeliefPreferences.HIDE_STORY_ADS, "Hide Stories ads",
                 "Skip ads between Stories.");
 

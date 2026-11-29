@@ -35,7 +35,7 @@ Reelief is a modified Instagram client for Android built around a simple idea: c
 | **A quieter bottom bar** | Hide the Reels tab and keep it out of your way. |
 | **Following Home** | Make Home about the accounts you follow. |
 | **A feed that catches up** | Skip previously viewed posts in Following. Reach “You’re all caught up” when there’s nothing left to show. |
-| **Fewer ads** | Filter sponsored Home posts and skip paid cards between Stories. |
+| **Fewer ads** | Filter sponsored Home posts, sponsored reels, and paid cards between Stories. |
 | **A five-minute pause** | Browse reels for five minutes, then blocking turns back on automatically. Resume it early whenever you want. |
 
 Stories, DMs, search, and profiles use Instagram’s native interface. The feed, navigation, and ad filters have their own switches in Reelief settings.

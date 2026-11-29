@@ -121,3 +121,13 @@ The resource patch replaces every configuration of `notification_icon` (0x7f0817
 All 34 automated tests and the independent generated DEX verifier passed. Compiled APK inspection confirmed both original IDs resolve to the new vector geometry, dimensions, and white fill. The APK was aligned, signed with the existing key, and installed using a streamed in-place update on the Nothing phone. Its on-device SHA-256 matches the signed artifact and the original installation timestamp was preserved. A newly received notification has not yet been visually verified. Existing runtime coverage limits remain open.
 
 Published artifact name: `Reelief-v3.1.1-arm64-v8a.apk`; SHA-256 `390beed421cc1798cefddcb0970ddc02b70a45d61d925058115cc2e77cf7a89c`. Package `com.instagram.android.reelsblocker`, base version `457.0.0.55.73`, version code `386314341`, arm64-v8a.
+
+## Reels ad filter development build — 2026-11-29
+
+Added the independent **Hide Reels ads** preference, enabled by default. The filter uses the native Clips sponsored flag and media sponsorship metadata. Batch add/update paths filter before native bookkeeping, and single/capability/replacement paths reject paid candidates before insertion. Caller-owned lists are preserved. The filter does not depend on reel blocking or its pause deadline; already loaded viewer content may require reopening.
+
+All 34 existing automated tests passed. The eight-patch development build and expanded independent generated DEX verifier passed, including the Reels classifier and insertion guards. The unsigned output is retained locally at `.local/reels-ads-457-final/result-unsigned.apk`. No signing, installation, or device testing was performed for this change. Live sponsored delivery, organic paging, all-ad batches, and toggling during paused playback remain for user testing.
+
+The Reels ad development build was subsequently aligned, signed with the existing personal signer, and installed with a streamed in-place update at the user's request. ADB reported `Success`. Signed artifact: `.local/reels-ads-457-final/Reelief-reels-ads-test.apk`; SHA-256 `792568b8a2c8b94f12fde69c24c14fa4eb0b1ae5ae3a46c85d5678ed28cdb286`. Live ad filtering remains for user testing.
+
+The user confirmed that Reels ad filtering works on the installed development build. The update preserved firstInstallTime `2026-11-26 13:56:00`. This confirmation covers the user’s sampled playback; broader route and lifecycle acceptance checks remain open. The source revision is tagged `v3.2.0`.

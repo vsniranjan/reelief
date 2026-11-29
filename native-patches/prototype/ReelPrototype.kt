@@ -386,6 +386,63 @@ val homeFeedAds = bytecodePatch(name = "Home feed ads 457") {
     }
 }
 
+val reelsAds = bytecodePatch(name = "Reels ads 457") {
+    compatibleWith(target)
+    dependsOn(reelEntryPrototype)
+    execute {
+        val item = "LX/075A;"
+        val filter = "Ldev/niranjan/reelblocker/prototype/ReelsAdFilter457;"
+        val nativeAd = exactMethod(item, "EiT", "Z").implementation!!.instructions
+        if (nativeAd.size != 2 || (nativeAd.first() as? ReferenceInstruction)?.reference.toString()
+                != "$item->A19:Z") throw PatchException("Reels sponsored flag changed")
+        val metadata = exactMethod(item, "A0K", "LX/05vO;").implementation!!.instructions
+        if (metadata.none { (it as? ReferenceInstruction)?.reference.toString() ==
+                "Lcom/instagram/feed/media/Media;->A38()LX/05vO;" })
+            throw PatchException("Reels sponsorship metadata changed")
+
+        fun filterList(owner: String, name: String, returns: String, parameter: Int, vararg args: String) {
+            exactMethod(owner, name, returns, *args).addInstructions(0, """
+                invoke-static/range {p$parameter .. p$parameter}, $filter->filter($list)$list
+                move-result-object p$parameter
+            """.trimIndent())
+        }
+        // Filter whole batches before IDs, positions and notification counts are computed.
+        filterList("LX/0AO2;", "A0Z", "V", 1, list)
+        filterList("LX/0AO2;", "A0a", "V", 1, list)
+        filterList("LX/0AO2;", "A0c", "Z", 2, "I", list)
+
+        filterList("LX/0BwL;", "A0T", "V", 1, list, "I")
+        filterList("LX/0BwL;", "A0U", "V", 1, list, list, "Z")
+        filterList("LX/0BwL;", "A0U", "V", 2, list, list, "Z")
+        filterList("LX/0BwL;", "A0V", "V", 1, list, "Z")
+        filterList("LX/0BwL;", "A0W", "V", 1, list, "Z")
+
+        fun rejectItem(owner: String, name: String, returns: String, parameter: Int, vararg args: String) {
+            val method = exactMethod(owner, name, returns, *args)
+            val implementation = method.implementation!!
+            val parameterWords = args.sumOf { if (it == "J" || it == "D") 2 else 1 } +
+                if ((method.accessFlags and 0x8) == 0) 1 else 0
+            if (implementation.registerCount <= parameterWords)
+                throw PatchException("No scratch register for Reels ad guard: $owner->$name")
+            val rejection = if (returns == "V") "return-void" else "const/4 v0, 0x0\nreturn v0"
+            method.addInstructionsWithLabels(0, """
+                invoke-static/range {p$parameter .. p$parameter}, $filter->shouldHide($item)Z
+                move-result v0
+                if-eqz v0, :organic_reel
+                $rejection
+            """.trimIndent(), ExternalLabel("organic_reel", implementation.instructions.first()))
+        }
+        // Single insertion, capability insertion, and replacement routes.
+        rejectItem("LX/0BwL;", "A0b", "Z", 1, item, "I")
+        rejectItem("LX/0BwL;", "A0c", "Z", 1, item, "I")
+        rejectItem("LX/0BwL;", "ENk", "Z", 1, item, "LX/0JpN;", "LX/00zD;", "Ljava/lang/String;", "I", "Z")
+        rejectItem("LX/0AO2;", "A0B", "V", 0, item, "LX/0AO2;", "Z")
+        rejectItem("LX/0AO2;", "A0e", "Z", 2, item, item)
+        rejectItem("LX/0AO2;", "A0f", "Z", 2, item, item)
+        rejectItem("LX/0AO2;", "A0i", "Z", 1, item, "Ljava/lang/String;", "I")
+    }
+}
+
 val storyAds = bytecodePatch(name = "Stories ads 457") {
     compatibleWith(target)
     dependsOn(reelEntryPrototype)

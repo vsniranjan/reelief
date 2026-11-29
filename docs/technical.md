@@ -59,6 +59,10 @@ An explicit `SeenPosts.markAllSeen` maintenance action persists an inclusive pub
 
 The feed is filtered on delivery, not while an existing page remains on screen. Returning to an already open screen need not trigger a delivery; pull to refresh applies the history. Native pagination and end-of-feed presentation remain Instagram's responsibility. Profile and DM lists are never filtered.
 
+## Reels ad filtering
+
+The independent `hide_reels_ads` preference defaults to enabled and is exposed as **Hide Reels ads**. `ReelsAdFilter457` checks the native Clips item's sponsored flag (`EiT` / `A19`) and sponsorship metadata (`A0K` / `Media.A38`). Batch add/update methods filter before native ID, position, and notification bookkeeping. Single, capability, and swap insertions reject sponsored items before side effects. Filtering preserves organic order and caller-owned lists, and does not consult the reel-blocking deadline. Changes apply to subsequent deliveries; already loaded reels may require reopening the viewer.
+
 ## Stored state and UI
 
 A non-exported content provider initializes private preferences at startup. The restored settings Activity is also non-exported. Pressing and holding the native menu button on the user's own profile opens it. The older profile toolbar's debug long press opens the same page. A normal tap still opens Instagram's menu.
@@ -71,7 +75,7 @@ Reel blocking consults a five-minute deadline measured with Android's elapsed cl
 
 The clone patch changes package identity, declared permissions, provider authorities, and exact matching string references. The launcher alias displays Reelief while the application label retains its resource reference; a literal application label caused a first-run Android 17 crash.
 
-The build script checks the exact development assembly digest and Morphe jar digest, requires exactly the four expected patches to succeed, checks package/label metadata, and independently verifies generated DEX before signing. The seen-post patch separately verifies native field/signature anchors and its output delivery/view hooks. The production input allowlist is still empty: the development assembly pin does not grant general input approval.
+The build script checks the exact development assembly digest and Morphe jar digest, requires exactly the eight expected patches to succeed, checks package/label metadata, and independently verifies generated DEX before signing. The seen-post patch separately verifies native field/signature anchors and its output delivery/view hooks. The production input allowlist is still empty: the development assembly pin does not grant general input approval.
 
 APKs, tool caches, capture receipts, decompiled third-party material, and signing keys stay outside Git. See the [build guide](../native-patches/README.md) and [validation record](../native-patches/VALIDATION.md).
 

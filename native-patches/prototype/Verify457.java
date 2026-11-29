@@ -33,6 +33,8 @@ class Verify457 {
     private static final String BRIDGE = "Ldev/niranjan/reelblocker/prototype/ReeliefBridge457;";
     private static final String PREFERENCES = "Ldev/niranjan/reelblocker/prototype/ReeliefPreferences;";
     private static final String ADS = "Ldev/niranjan/reelblocker/prototype/HomeAdFilter457;";
+    private static final String REELS_ADS = "Ldev/niranjan/reelblocker/prototype/ReelsAdFilter457;";
+    private static final String CLIP = "LX/075A;";
     private static final String STORY_ADS = "Ldev/niranjan/reelblocker/prototype/StoryAdFilter457;";
     private static final String MENU = "Ldev/niranjan/reelblocker/prototype/ReeliefMenu;";
     private static final String PAUSE = "Ldev/niranjan/reelblocker/prototype/ReelPause;";
@@ -53,7 +55,7 @@ class Verify457 {
         Set<String> checked = Set.of("LX/04Ue;", "LX/0XUW;", "LX/0XUt;", "Ldev/niranjan/reelblocker/prototype/BrandingLabels;", "Ldev/niranjan/reelblocker/prototype/BrandingText;", "LX/08Lb;", SEEN_BRIDGE, SEEN, HISTORY, "LX/00u4;", "LX/06pO;", UI, PANEL, ADS, BRIDGE, PREFERENCES, FEED_ITEM, "LX/03di;", "LX/01Za;", "LX/02yd;", "LX/0Spy;",
                 "LX/0AHC;", "LX/00zK;", "LX/01yW;", "LX/0AHG;", "LX/0CBZ;",
                 "LX/06Fz;", HOME, "LX/0E24;", STORY_ADS, "LX/04ot;", "LX/0GRN;", "LX/071v;", "LX/0GTN;",
-                MENU, PAUSE, CLIPS_INPUT, "LX/0C9m;", "LX/0Btu;");
+                REELS_ADS, CLIP, "LX/0AO2;", "LX/0BwL;", MENU, PAUSE, CLIPS_INPUT, "LX/0C9m;", "LX/0Btu;");
         for (String dex : archive.getDexEntryNames()) {
             for (ClassDef clazz : archive.getEntry(dex).getDexFile().getClasses()) {
                 if (checked.contains(clazz.getType()) && classes.put(clazz.getType(), clazz) != null)
@@ -239,6 +241,57 @@ class Verify457 {
         return guard;
     }
 
+    private void verifyReelsList(String owner, String name, String returns, String... args) {
+        var instructions = code(owner, name, returns, args);
+        require(references(instructions.get(0), Opcode.INVOKE_STATIC_RANGE,
+                        REELS_ADS + "->filter(" + LIST + ")" + LIST)
+                        && instructions.get(1).getOpcode() == Opcode.MOVE_RESULT_OBJECT,
+                "Reels batch must be filtered before native bookkeeping: " + name);
+    }
+
+    private void verifyReelsItem(String owner, String name, String returns, String... args) {
+        var instructions = code(owner, name, returns, args);
+        require(references(instructions.get(0), Opcode.INVOKE_STATIC_RANGE,
+                        REELS_ADS + "->shouldHide(" + CLIP + ")Z")
+                        && instructions.get(1).getOpcode() == Opcode.MOVE_RESULT
+                        && instructions.get(2).getOpcode() == Opcode.IF_EQZ
+                        && branchTarget(instructions, 2) == (returns.equals("V") ? 4 : 5)
+                        && instructions.get(returns.equals("V") ? 3 : 4).getOpcode()
+                            == (returns.equals("V") ? Opcode.RETURN_VOID : Opcode.RETURN),
+                "Reels ad insertion must reject before side effects: " + name);
+    }
+
+    private void verifyReelsAds() {
+        var classifier = code(REELS_ADS, "shouldHide", "Z", CLIP);
+        verifyFlag(classifier, 0, "hideReelsAds");
+        require(calls(classifier.get(4), CLIP, "EiT") && calls(classifier.get(7), CLIP, "A0K")
+                        && branchTarget(classifier, 2) == 10 && branchTarget(classifier, 3) == 10,
+                "Reels classifier must preserve null/disabled items and check native sponsorship");
+        require(references(code(CLIP, "EiT", "Z").get(0), Opcode.IGET_BOOLEAN, CLIP + "->A19:Z")
+                        && code(CLIP, "A0K", "LX/05vO;").stream().anyMatch(i -> calls(i, MEDIA, "A38")),
+                "Reels native sponsorship model changed");
+        var batch = code(REELS_ADS, "filter", LIST, LIST);
+        verifyFlag(batch, 0, "hideReelsAds");
+        require(batch.stream().noneMatch(i -> calls(i, LIST, "remove") || calls(i, LIST, "clear"))
+                        && batch.stream().anyMatch(i -> calls(i, REELS_ADS, "shouldHide"))
+                        && classifier.stream().noneMatch(i -> calls(i, PREFERENCES, "limitReels")),
+                "Reels ad filtering must preserve input lists and be independent of reel blocking");
+        verifyReelsList("LX/0AO2;", "A0Z", "V", LIST);
+        verifyReelsList("LX/0AO2;", "A0a", "V", LIST);
+        verifyReelsList("LX/0AO2;", "A0c", "Z", "I", LIST);
+        verifyReelsList("LX/0BwL;", "A0T", "V", LIST, "I");
+        verifyReelsList("LX/0BwL;", "A0U", "V", LIST, LIST, "Z");
+        verifyReelsList("LX/0BwL;", "A0V", "V", LIST, "Z");
+        verifyReelsList("LX/0BwL;", "A0W", "V", LIST, "Z");
+        verifyReelsItem("LX/0BwL;", "A0b", "Z", CLIP, "I");
+        verifyReelsItem("LX/0BwL;", "A0c", "Z", CLIP, "I");
+        verifyReelsItem("LX/0BwL;", "ENk", "Z", CLIP, "LX/0JpN;", "LX/00zD;", TEXT, "I", "Z");
+        verifyReelsItem("LX/0AO2;", "A0B", "V", CLIP, "LX/0AO2;", "Z");
+        verifyReelsItem("LX/0AO2;", "A0e", "Z", CLIP, CLIP);
+        verifyReelsItem("LX/0AO2;", "A0f", "Z", CLIP, CLIP);
+        verifyReelsItem("LX/0AO2;", "A0i", "Z", CLIP, TEXT, "I");
+    }
+
     private void verifyStoryAds() {
         var filter = code(STORY_ADS, "shouldHide", "Z", "LX/04ot;");
         verifyFlag(filter, 0, "hideStoryAds");
@@ -359,6 +412,7 @@ class Verify457 {
         verifyFollowingHome();
         verifyHomeAds();
         verifyStoryAds();
+        verifyReelsAds();
         verifySettings();
         launcher("LX/01Za;", "A0E", 3, VIEW, ACTIVITY, CONFIG, SESSION, "Z", "Z", "Z");
         launcher("LX/02yd;", "A0t", 3, ACTIVITY, CONFIG, SESSION);
@@ -405,7 +459,7 @@ class Verify457 {
         var binder = code("LX/01yW;", "<init>", "V", VIEW);
         require(binder.stream().anyMatch(instruction -> calls(instruction, UI, "hideTab")),
                 "Navbar constructor has no view guard");
-        System.out.println("Verified Reelief settings, reel pause, template branding, seen-post delivery/view hooks, Following Home, Home and Stories ad filters, six launch guards, two factory guards, blocked view, and "
+        System.out.println("Verified Reelief settings, reel pause, template branding, seen-post delivery/view hooks, Following Home, Home, Reels and Stories ad filters, six launch guards, two factory guards, blocked view, and "
                 + filteredReturns + " tab-list returns in the APK DEX");
     }
 
