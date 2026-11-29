@@ -113,3 +113,11 @@ Hardware checks of the card revision confirmed all six info dialogs, dismissal t
 A fresh seven-patch build passed all 33 automated tests and the independent generated DEX verifier. Alignment and same-key signature checks passed. The rebuilt signed APK has the same digest as the final settings build tested on the phone.
 
 Published artifact name: `Reelief-v3.1.0-arm64-v8a.apk`; SHA-256 `33fdd837447ddb90579110bdb8b866af6cdc4af38df08b08c8270307e1bc2fdb`. Package `com.instagram.android.reelsblocker`, base version `457.0.0.55.73`, version code `386314341`, arm64-v8a. Existing runtime coverage limits above remain open.
+
+## v3.1.1 notification icon fix — 2026-11-29
+
+The resource patch replaces every configuration of `notification_icon` (0x7f08172e) and `direct_notification_icon` (0x7f08064f) with a dedicated 24 dp white Reelief R on transparency. Both source images were Instagram camera symbols. Resource IDs and native theme references are preserved; the patch fails if either expected resource is absent.
+
+All 34 automated tests and the independent generated DEX verifier passed. Compiled APK inspection confirmed both original IDs resolve to the new vector geometry, dimensions, and white fill. The APK was aligned, signed with the existing key, and installed using a streamed in-place update on the Nothing phone. Its on-device SHA-256 matches the signed artifact and the original installation timestamp was preserved. A newly received notification has not yet been visually verified. Existing runtime coverage limits remain open.
+
+Published artifact name: `Reelief-v3.1.1-arm64-v8a.apk`; SHA-256 `390beed421cc1798cefddcb0970ddc02b70a45d61d925058115cc2e77cf7a89c`. Package `com.instagram.android.reelsblocker`, base version `457.0.0.55.73`, version code `386314341`, arm64-v8a.

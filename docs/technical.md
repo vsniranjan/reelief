@@ -79,6 +79,8 @@ APKs, tool caches, capture receipts, decompiled third-party material, and signin
 
 The resource patch reuses existing resource entries for launcher layers, native wordmarks, splash assets, and labels. It preserves the application label's resource reference and changes its value, preventing the first-run `labelRes == 0` failure. Launcher aliases use the same adaptive R icon. A dedicated transparent monochrome layer provides Android/Nothing OS themed-icon support; the foreground fits the adaptive safe circle.
 
+Status-bar notifications use a separate 24 dp white R on transparency. The patch replaces every configuration of `notification_icon` and `direct_notification_icon`, retaining the resource IDs used by the native notification themes. These icons have their own padding rather than the launcher's adaptive safe-circle inset.
+
 The exact-version resource wrappers `LX/0XUW;` and `LX/0XUt;` brand unformatted resource templates in their `getString(int)` and `getText(int)` returns. Formatted lookups obtain that branded template first and then apply arguments using the resource configuration's locale. This preserves account/content arguments. The text adapter preserves Android spans and protected URL/identifier/policy tokens. No network responses, user-generated strings, service URLs, or internal package/class names are rewritten.
 
 The source SVG is outlined lettering, so Android vectors can retain the supplied shapes without a font dependency. The black/white variants inherit native light/dark selection. Remaining server-rendered UI outside these resource wrappers may still use Instagram's service name.

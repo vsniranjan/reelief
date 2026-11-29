@@ -1,5 +1,9 @@
 # Changelog
 
+## v3.1.1 — 2026-11-29
+
+- Use Reelief's transparent R for status-bar notification icons, including direct messages.
+
 ## v3.1.0 — 2026-11-29
 
 - Filter paid cards between Stories before they enter the viewer.

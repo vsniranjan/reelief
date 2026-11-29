@@ -81,11 +81,20 @@ val reeliefBranding = resourcePatch(name = "Reelief branding 457") {
         if (wordmarks < 2) throw PatchException("Expected both native Instagram wordmark variants")
 
         val symbolNames = setOf("instagram", "instagram_icon", "basel_icons_svg_instagram_logo_thick_small")
+        val notificationNames = setOf("notification_icon", "direct_notification_icon")
+        val replacedNotifications = mutableSetOf<String>()
         for (file in files) {
             val relative = "res/" + file.relativeTo(resources).invariantSeparatorsPath
             val directory = file.parentFile.name
             val name = file.nameWithoutExtension
             when {
+                directory.startsWith("drawable") && name in notificationNames -> {
+                    // Preserve the IDs selected by both defaultNotificationIcon
+                    // and directNotificationIcon, replacing every density/theme.
+                    file.delete()
+                    write("${relative.substringBeforeLast('.')}.xml", asset("notification.xml"))
+                    replacedNotifications.add(name)
+                }
                 directory.startsWith("mipmap") && name == "ig_launcher_foreground" -> {
                     file.delete()
                     write("${relative.substringBeforeLast('.')}.xml", asset("launcher-foreground.xml"))
@@ -105,6 +114,8 @@ val reeliefBranding = resourcePatch(name = "Reelief branding 457") {
                 }
             }
         }
+        if (replacedNotifications != notificationNames)
+            throw PatchException("Expected both native notification icon resources")
 
         // Add dark configurations to existing resource entries, preserving their IDs.
         write("res/drawable-night/instagram.xml", asset("symbol-night.xml"))

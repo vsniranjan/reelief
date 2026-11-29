@@ -10,6 +10,23 @@ ANDROID = "{http://schemas.android.com/apk/res/android}"
 
 
 class BrandingTests(unittest.TestCase):
+    def test_notification_icon_is_a_white_transparent_r_at_status_bar_size(self):
+        vector = ET.parse(ROOT / "branding/bundle/notification.xml").getroot()
+        self.assertEqual(vector.get(ANDROID + "width"), "24dp")
+        self.assertEqual(vector.get(ANDROID + "height"), "24dp")
+        self.assertEqual(vector.get(ANDROID + "viewportWidth"), "84")
+        self.assertEqual(vector.get(ANDROID + "viewportHeight"), "84")
+        self.assertEqual([node.tag for node in vector], ["group"])
+        group = vector.find("group")
+        self.assertEqual(group.get(ANDROID + "translateX"), "-16")
+        self.assertEqual(group.get(ANDROID + "translateY"), "-14")
+        self.assertEqual([node.tag for node in group], ["path"])
+        path = group.find("path")
+        symbol = ET.parse(ROOT.parent / "assets/branding/reelief-symbol.svg").getroot()
+        self.assertEqual(path.get(ANDROID + "pathData"),
+                         symbol.find("{http://www.w3.org/2000/svg}path").get("d"))
+        self.assertEqual(path.get(ANDROID + "fillColor"), "#FFFFFF")
+
     def test_resource_templates_preserve_identifiers_urls_and_format_arguments(self):
         with tempfile.TemporaryDirectory() as output:
             subprocess.run(["javac", "--release", "8", "-d", output,

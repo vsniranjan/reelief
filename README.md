@@ -9,9 +9,9 @@
 
 Keep up with your people. Watch the reel a friend sent. Leave the endless feed behind.
 
-[![Download for Android](https://img.shields.io/badge/Download_for_Android-APK-171717?style=for-the-badge&logo=android&logoColor=white)](https://github.com/vsniranjan/reelief/releases/download/v3.1.0/Reelief-v3.1.0-arm64-v8a.apk)
+[![Download for Android](https://img.shields.io/badge/Download_for_Android-APK-171717?style=for-the-badge&logo=android&logoColor=white)](https://github.com/vsniranjan/reelief/releases/download/v3.1.1/Reelief-v3.1.1-arm64-v8a.apk)
 
-[What’s new](https://github.com/vsniranjan/reelief/releases/tag/v3.1.0) &nbsp; · &nbsp; [Report an issue](https://github.com/vsniranjan/reelief/issues)
+[What’s new](https://github.com/vsniranjan/reelief/releases/tag/v3.1.1) &nbsp; · &nbsp; [Report an issue](https://github.com/vsniranjan/reelief/issues)
 
 [![Reelief release](https://img.shields.io/github/v/release/vsniranjan/reelief?style=flat-square&color=171717&label=Reelief&logo=github&logoColor=white)](https://github.com/vsniranjan/reelief/releases/latest)
 [![Android 9+](https://img.shields.io/badge/Android-9%2B-171717?style=flat-square&logo=android&logoColor=white)](#compatibility)
@@ -56,7 +56,7 @@ Change your filters, tap an info button for a quick explanation, or take a five-
 
 ## Get Reelief
 
-**[Download Reelief v3.1.0 · Android APK](https://github.com/vsniranjan/reelief/releases/download/v3.1.0/Reelief-v3.1.0-arm64-v8a.apk)**
+**[Download Reelief v3.1.1 · Android APK](https://github.com/vsniranjan/reelief/releases/download/v3.1.1/Reelief-v3.1.1-arm64-v8a.apk)**
 
 1. Download the APK to your Android phone.
 2. Open it and allow installation from your browser or file manager if Android asks.
@@ -64,7 +64,7 @@ Change your filters, tap an info button for a quick explanation, or take a five-
 
 Reelief installs alongside stock Instagram and requires no accessibility service. If you already use Reelief, install the new APK as an update to keep your session and local history. Uninstalling or clearing app data can remove them.
 
-[Release notes](https://github.com/vsniranjan/reelief/releases/tag/v3.1.0) · [APK checksum](https://github.com/vsniranjan/reelief/releases/download/v3.1.0/SHA256SUMS) · [Changelog](CHANGELOG.md)
+[Release notes](https://github.com/vsniranjan/reelief/releases/tag/v3.1.1) · [APK checksum](https://github.com/vsniranjan/reelief/releases/download/v3.1.1/SHA256SUMS) · [Changelog](CHANGELOG.md)
 
 ## Compatibility
 
@@ -73,7 +73,7 @@ Reelief installs alongside stock Instagram and requires no accessibility service
 | **Android** | Android 9+ declared; tested on Android 17 on a Nothing phone |
 | **Architecture** | arm64-v8a |
 | **Instagram base** | 457.0.0.55.73 |
-| **Reelief release** | v3.1.0 |
+| **Reelief release** | v3.1.1 |
 
 Reelief is a personal project targeting this exact Instagram build. The APK includes that base, so you can install the release directly.
 
@@ -107,7 +107,7 @@ The bytecode discovery test uses the pinned JADX jar and reports a skip when it 
 <details>
 <summary><strong>Earlier versions</strong></summary>
 
-Releases through v2.1 belong to the discontinued standalone accessibility app. Their source remains in Git history. Download v3.1.0 above for the current native client.
+Releases through v2.1 belong to the discontinued standalone accessibility app. Their source remains in Git history. Download v3.1.1 above for the current native client.
 
 </details>
 

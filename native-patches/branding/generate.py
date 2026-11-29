@@ -37,6 +37,10 @@ def generate():
     (BUNDLE / "launcher-monochrome.xml").write_text(vector(SYMBOL, 108, 108, 108, 108, "#000000", group))
     (BUNDLE / "symbol.xml").write_text(vector(SYMBOL, 108, 108, 108, 108, "#000000", group))
     (BUNDLE / "symbol-night.xml").write_text(vector(SYMBOL, 108, 108, 108, 108, "#FFFFFF", group))
+    # Status-bar icons use alpha only, without an adaptive-icon background or
+    # safe-circle padding. Center the R with an 8-unit inset in a 24 dp icon.
+    notification_group = 'android:translateX="-16" android:translateY="-14"'
+    (BUNDLE / "notification.xml").write_text(vector(SYMBOL, 24, 24, 84, 84, "#FFFFFF", notification_group))
     (BUNDLE / "launcher.xml").write_text('''<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
     <background android:drawable="@mipmap/ig_launcher_background"/>
     <foreground android:drawable="@mipmap/ig_launcher_foreground"/>
