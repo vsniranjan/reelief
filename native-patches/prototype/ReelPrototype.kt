@@ -234,6 +234,23 @@ val reelEntryPrototype = bytecodePatch(name = "Reels 457 entry prototype") {
             legacyBar.addInstructions(index, "invoke-static {v$register}, $bindMenu")
         }
 
+        // Both generations of the native peek controller receive the complete
+        // touch stream here, before a long-press timer or popup is created.
+        for ((owner, sessionField) in listOf("LX/06E4;" to "A0T", "LX/0Bsj;" to "A0U")) {
+            val peek = exactMethod(owner, "Gam", "Z", "Landroid/view/MotionEvent;", view,
+                "LX/0C1q;", "Ljava/lang/String;", "I")
+            val start = peek.implementation!!.instructions.first()
+            peek.addInstructionsWithLabels(0, """
+                iget-object v0, p0, $owner->$sessionField:$session
+                move-object/from16 v1, p4
+                invoke-static {v0, v1}, $bridge->blockReelPeek(${session}Ljava/lang/String;)Z
+                move-result v0
+                if-eqz v0, :original
+                const/4 v0, 0x0
+                return v0
+            """.trimIndent(), ExternalLabel("original", start))
+        }
+
         method("LX/01Za;", "A0E", view, activity, config, session, "Z", "Z", "Z").blockLaunch("p1", "p2")
         method("LX/02yd;", "A0t", activity, config, session).blockLaunch("p0", "p1")
         method("LX/02yd;", "A0s", activity, config, session).blockLaunch("p0", "p1")

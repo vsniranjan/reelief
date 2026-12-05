@@ -55,7 +55,7 @@ class Verify457 {
         Set<String> checked = Set.of("LX/04Ue;", "LX/0XUW;", "LX/0XUt;", "Ldev/niranjan/reelblocker/prototype/BrandingLabels;", "Ldev/niranjan/reelblocker/prototype/BrandingText;", "LX/08Lb;", SEEN_BRIDGE, SEEN, HISTORY, "LX/00u4;", "LX/06pO;", UI, PANEL, ADS, BRIDGE, PREFERENCES, FEED_ITEM, "LX/03di;", "LX/01Za;", "LX/02yd;", "LX/0Spy;",
                 "LX/0AHC;", "LX/00zK;", "LX/01yW;", "LX/0AHG;", "LX/0CBZ;",
                 "LX/06Fz;", HOME, "LX/0E24;", STORY_ADS, "LX/04ot;", "LX/0GRN;", "LX/071v;", "LX/0GTN;",
-                REELS_ADS, CLIP, "LX/0AO2;", "LX/0BwL;", MENU, PAUSE, CLIPS_INPUT, "LX/0C9m;", "LX/0Btu;");
+                "LX/06E4;", "LX/0Bsj;", "Lcom/instagram/feed/media/MediaCache;", REELS_ADS, CLIP, "LX/0AO2;", "LX/0BwL;", MENU, PAUSE, CLIPS_INPUT, "LX/0C9m;", "LX/0Btu;");
         for (String dex : archive.getDexEntryNames()) {
             for (ClassDef clazz : archive.getEntry(dex).getDexFile().getClasses()) {
                 if (checked.contains(clazz.getType()) && classes.put(clazz.getType(), clazz) != null)
@@ -414,6 +414,19 @@ class Verify457 {
         verifyStoryAds();
         verifyReelsAds();
         verifySettings();
+        for (String owner : List.of("LX/06E4;", "LX/0Bsj;")) {
+            var peek = code(owner, "Gam", "Z", "Landroid/view/MotionEvent;", VIEW,
+                    "LX/0C1q;", TEXT, "I");
+            require(calls(peek.get(2), BRIDGE, "blockReelPeek")
+                    && peek.get(4).getOpcode() == Opcode.IF_EQZ
+                    && branchTarget(peek, 4) == 7
+                    && peek.get(6).getOpcode() == Opcode.RETURN,
+                    "Native long-press preview is not guarded: " + owner);
+        }
+        var peekPolicy = code(BRIDGE, "blockReelPeek", "Z", SESSION, TEXT);
+        verifyFlag(peekPolicy, 0, "limitReels");
+        require(peekPolicy.stream().anyMatch(i -> calls(i, MEDIA, "A7r")),
+                "Peek policy must inspect the media product type");
         launcher("LX/01Za;", "A0E", 3, VIEW, ACTIVITY, CONFIG, SESSION, "Z", "Z", "Z");
         launcher("LX/02yd;", "A0t", 3, ACTIVITY, CONFIG, SESSION);
         launcher("LX/02yd;", "A0s", 3, ACTIVITY, CONFIG, SESSION);
