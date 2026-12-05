@@ -41,7 +41,9 @@ public final class ReeliefMenu extends Activity {
     private final Runnable tick = this::renderPause;
     private int surface, panel, ink, muted, line, ripple, switchAccent, switchTrack;
     private TextView pauseTitle;
-    private Button pauseButton, applyLayout;
+    private ScrollView settingsScroll;
+    private static final String SCROLL_Y = "reelief_settings_scroll_y";
+    private Button pauseButton;
     private Boolean wasPaused;
 
     public static void bindProfileMenu(View menu) {
@@ -112,6 +114,7 @@ public final class ReeliefMenu extends Activity {
         root.addView(bar, new LinearLayout.LayoutParams(MATCH, WRAP));
 
         ScrollView scroll = new ScrollView(this);
+        settingsScroll = scroll;
         scroll.setFillViewport(true);
         scroll.setClipToPadding(false);
         FrameLayout frame = new FrameLayout(this);
@@ -135,9 +138,9 @@ public final class ReeliefMenu extends Activity {
         addPauseControl(content);
         section(content, "Home & navigation");
         addOption(content, ReeliefPreferences.HIDE_TAB, "Hide Reels tab",
-                "Hide the Reels tab. Apply layout changes to update the bottom bar.");
+                "Hide the Reels tab. Changes apply immediately.");
         addOption(content, ReeliefPreferences.FOLLOWING_ONLY, "Following Home",
-                "Show only followed accounts on Home. Apply layout changes to update the feed.");
+                "Show only followed accounts on Home. Changes apply immediately.");
         addOption(content, ReeliefPreferences.HIDE_SEEN, "Hide seen posts",
                 "Hide posts you’ve already viewed in Following.");
         section(content, "Ads");
@@ -147,17 +150,8 @@ public final class ReeliefMenu extends Activity {
                 "Skip sponsored reels, including while reel blocking is paused.");
         addOption(content, ReeliefPreferences.HIDE_STORY_ADS, "Hide Stories ads",
                 "Skip ads between Stories.");
-
-        applyLayout = button("Apply layout changes", ink, surface);
-        applyLayout.setOnClickListener(view -> {
-            ReeliefPreferences.activateLayout();
-            startActivity(Intent.makeRestartActivityTask(new ComponentName(getPackageName(), LAUNCHER)));
-        });
-        LinearLayout.LayoutParams applyParams = new LinearLayout.LayoutParams(WRAP, WRAP);
-        applyParams.gravity = Gravity.CENTER_HORIZONTAL;
-        applyParams.bottomMargin = dp(12);
-        root.addView(applyLayout, applyParams);
-        updateApplyAction();
+        int scrollY = getIntent().getIntExtra(SCROLL_Y, 0);
+        if (scrollY > 0) scroll.post(() -> scroll.scrollTo(0, scrollY));
     }
 
     @Override protected void onStart() {
@@ -239,7 +233,16 @@ public final class ReeliefMenu extends Activity {
         toggle.setChecked(ReeliefPreferences.enabled(key));
         toggle.setOnCheckedChangeListener((view, checked) -> {
             ReeliefPreferences.setEnabled(key, checked);
-            updateApplyAction();
+            if (ReeliefPreferences.HIDE_TAB.equals(key)
+                    || ReeliefPreferences.FOLLOWING_ONLY.equals(key)) {
+                ReeliefPreferences.activateLayout();
+                Intent home = Intent.makeRestartActivityTask(new ComponentName(getPackageName(), LAUNCHER));
+                Intent settings = new Intent(this, ReeliefMenu.class)
+                        .putExtra(SCROLL_Y, settingsScroll.getScrollY());
+                // Rebuild native navigation with settings as the visible top Activity.
+                startActivities(new Intent[] { home, settings });
+                overridePendingTransition(0, 0);
+            }
         });
         label.setOnClickListener(view -> toggle.performClick());
         label.setFocusable(false);
@@ -308,12 +311,6 @@ public final class ReeliefMenu extends Activity {
             window.setDimAmount(0.55f);
             int width = Math.min(dp(360), getResources().getDisplayMetrics().widthPixels - dp(48));
             window.setLayout(width, WRAP);
-        }
-    }
-
-    private void updateApplyAction() {
-        if (applyLayout != null) {
-            applyLayout.setVisibility(ReeliefPreferences.layoutChanged() ? View.VISIBLE : View.GONE);
         }
     }
 

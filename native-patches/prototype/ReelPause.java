@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package dev.niranjan.reelblocker.prototype;
 
+import android.app.Activity;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -15,6 +16,7 @@ public final class ReelPause {
     private static final long DURATION_MILLIS = 5 * 60 * 1000L;
     private static final Handler main = new Handler(Looper.getMainLooper());
     private static final Map<View, Runnable> pausedPagers = new WeakHashMap<>();
+    private static final Map<Activity, Boolean> navigation = new WeakHashMap<>();
     private static volatile long deadline;
     private static final Runnable expiry = ReelPause::checkExpiry;
     private static final ViewTreeObserver.OnWindowFocusChangeListener focus = focused -> {
@@ -38,6 +40,24 @@ public final class ReelPause {
         checkExpiry();
     }
 
+    // The tab list is filtered before binding, so changing visibility also needs
+    // a native navigation rebuild to keep the pager and tab indexes in sync.
+    static void trackNavigation(Activity activity) {
+        navigation.put(activity, ReeliefPreferences.hideTab());
+    }
+
+    private static void refreshNavigation() {
+        boolean hidden = ReeliefPreferences.hideTab();
+        for (Map.Entry<Activity, Boolean> entry : navigation.entrySet()) {
+            Activity activity = entry.getKey();
+            if (activity == null || activity.isFinishing() || activity.isDestroyed()) continue;
+            if (entry.getValue() != hidden) {
+                entry.setValue(hidden);
+                activity.recreate();
+            }
+        }
+    }
+
     // Called by the viewer on the UI thread. The callback holds the pager weakly.
     public static void trackPager(View pager, Runnable lockInput) {
         if (remainingMillis() == 0) {
@@ -49,10 +69,11 @@ public final class ReelPause {
         }
     }
 
-    private static void checkExpiry() {
+    static void checkExpiry() {
         main.removeCallbacks(expiry);
         long remaining = remainingMillis();
         if (remaining > 0) {
+            refreshNavigation();
             main.postDelayed(expiry, remaining);
             return;
         }
@@ -63,5 +84,6 @@ public final class ReelPause {
             pager.getValue().run();
         }
         pausedPagers.clear();
+        refreshNavigation();
     }
 }

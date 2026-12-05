@@ -1,5 +1,12 @@
 # Changelog
 
+## v3.2.1 — 2026-12-05
+
+- Temporarily show the Reels tab during a five-minute blocking pause, restoring the saved visibility setting on expiry or early resume.
+- Apply Reels tab and Following Home layout changes immediately when toggled, keeping settings open at the same scroll position and removing the separate apply action and mismatched switch state.
+
+- Block reel hold previews outside the five-minute pause and match the blocked dialog to the app theme.
+
 ## v3.2.0 — 2026-11-29
 
 - Add a separate “Hide Reels ads” switch, enabled by default. Sponsored reels are filtered independently of reel blocking, including during a five-minute pause.

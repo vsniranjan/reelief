@@ -489,6 +489,14 @@ class Verify457 {
                         && code(PAUSE, "remainingMillis", "J").stream()
                             .anyMatch(i -> calls(i, "Landroid/os/SystemClock;", "elapsedRealtime")),
                 "Blocking must use the monotonic pause deadline");
+        require(code(PREFERENCES, "hideTab", "Z").stream().anyMatch(i -> calls(i, PREFERENCES, "limitReels"))
+                        && code(UI, "hideTab", "V", "Landroid/view/View;").stream()
+                            .anyMatch(i -> calls(i, PAUSE, "trackNavigation"))
+                        && code(PAUSE, "checkExpiry", "V").stream()
+                            .anyMatch(i -> calls(i, PAUSE, "refreshNavigation"))
+                        && code(PAUSE, "refreshNavigation", "V").stream()
+                            .anyMatch(i -> calls(i, "Landroid/app/Activity;", "recreate")),
+                "Pause transitions must restore and rebuild native Reels tab navigation");
         require(code(CLIPS_INPUT, "run", "V").stream()
                         .anyMatch(i -> calls(i, "Landroidx/viewpager2/widget/ViewPager2;", "setUserInputEnabled")),
                 "Missing pager lock on pause expiry");

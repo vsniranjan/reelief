@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package dev.niranjan.reelblocker.prototype;
 
+import android.app.Activity;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.SharedPreferences;
@@ -139,7 +140,15 @@ public final class SeenPostsDeviceTest {
 
     private static void checkReelPause() throws Exception {
         check(ReeliefPreferences.limitReels(), "a fresh process starts with blocking on");
+        ReeliefPreferences.setEnabled(ReeliefPreferences.HIDE_TAB, true);
+        ReeliefPreferences.activateLayout();
+        NavigationActivity navigation = new NavigationActivity();
+        ReelPause.trackNavigation(navigation);
+        check(ReeliefPreferences.hideTab(), "the saved hidden-tab setting is active before pausing");
         ReelPause.pause();
+        check(!ReeliefPreferences.hideTab() && navigation.rebuilds == 1,
+                "pausing reveals the tab and rebuilds existing navigation");
+        check(ReeliefPreferences.enabled(ReeliefPreferences.HIDE_TAB), "pausing preserves the saved preference");
         long remaining = ReelPause.remainingMillis();
         check(remaining > 299_000 && remaining <= 300_000 && !ReeliefPreferences.limitReels(),
                 "the pause opens a five-minute window");
@@ -150,10 +159,27 @@ public final class SeenPostsDeviceTest {
         check(deadline.getLong(null) == firstDeadline, "an active pause cannot be extended");
         deadline.setLong(null, SystemClock.elapsedRealtime() - 1);
         check(ReeliefPreferences.limitReels(), "an expired pause closes even before its UI callback");
+        check(ReeliefPreferences.hideTab(), "the tab hiding policy returns at the deadline");
+        ReelPause.checkExpiry();
+        check(navigation.rebuilds == 2, "expiry rebuilds navigation to remove the tab");
         ReelPause.pause();
         ReelPause.resume();
         check(ReeliefPreferences.limitReels(), "resume closes the pause immediately");
-        System.out.println("Reel pause ART checks passed: five-minute deadline, early resume and expiry");
+        check(ReeliefPreferences.hideTab() && navigation.rebuilds == 4,
+                "early resume restores the hidden tab immediately");
+        ReeliefPreferences.setEnabled(ReeliefPreferences.HIDE_TAB, false);
+        ReeliefPreferences.activateLayout();
+        ReelPause.trackNavigation(navigation);
+        ReelPause.pause();
+        ReelPause.resume();
+        check(!ReeliefPreferences.hideTab() && navigation.rebuilds == 4,
+                "an already-visible tab remains visible without rebuilding");
+        System.out.println("Reel pause ART checks passed: five-minute deadline, early resume, expiry and tab restoration");
+    }
+
+    private static final class NavigationActivity extends Activity {
+        int rebuilds;
+        @Override public void recreate() { rebuilds++; }
     }
 
     private static final class MemoryPreferences implements SharedPreferences, SharedPreferences.Editor {

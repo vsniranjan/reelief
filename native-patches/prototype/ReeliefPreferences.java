@@ -37,16 +37,12 @@ public final class ReeliefPreferences extends ContentProvider {
         if (store != null) store.edit().putBoolean(key, enabled).apply();
     }
 
-    static boolean layoutChanged() {
-        return activeHideTab != enabled(HIDE_TAB) || activeFollowingOnly != enabled(FOLLOWING_ONLY);
-    }
-
     static void activateLayout() {
         activeHideTab = enabled(HIDE_TAB);
         activeFollowingOnly = enabled(FOLLOWING_ONLY);
     }
 
-    public static boolean hideTab() { return activeHideTab; }
+    public static boolean hideTab() { return activeHideTab && limitReels(); }
     public static boolean followingOnly() { return activeFollowingOnly; }
     public static boolean limitReels() { return ReelPause.remainingMillis() == 0; }
     public static boolean hideAds() { return enabled(HIDE_ADS); }

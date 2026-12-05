@@ -1,5 +1,11 @@
 # Reelief validation record
 
+## Pause reveals the Reels tab — 2026-12-05
+
+A five-minute blocking pause now temporarily overrides **Hide Reels tab** without changing its saved value. The native navigation Activity is recreated when effective visibility changes, so the tab list and pager indexes are rebuilt together. Expiry or early resume restores the saved visibility; a tab already configured as visible remains visible. Window focus also checks expiry after device sleep.
+
+All 34 automated tests, the eight-patch build, and the expanded generated DEX verifier passed. The Android smoke-test artifact compiles with additional assertions for pause visibility, saved-preference preservation, expiry, early resume, and an already-visible tab. Signed output: `.local/pause-tab-457/Reelief-pause-tab.apk`. The same-key streamed update succeeded on the connected A059 phone on 2026-12-05, preserving the original first-install timestamp of 2026-11-26 13:56:00. Launch verification returned `Status: ok`. The user confirmed that the pause-tab change works on the phone. Automated smoke-test execution and separate timed-expiry, early-resume, and sleep/wake observations remain unverified.
+
 The supported development target is **Instagram 457.0.0.55.73**, arm64, with output package `com.instagram.android.reelsblocker`. The latest recorded device observations are from **2026-11-28 on Android 17**.
 
 ## Current behavior
@@ -131,3 +137,19 @@ All 34 existing automated tests passed. The eight-patch development build and ex
 The Reels ad development build was subsequently aligned, signed with the existing personal signer, and installed with a streamed in-place update at the user's request. ADB reported `Success`. Signed artifact: `.local/reels-ads-457-final/Reelief-reels-ads-test.apk`; SHA-256 `792568b8a2c8b94f12fde69c24c14fa4eb0b1ae5ae3a46c85d5678ed28cdb286`. Live ad filtering remains for user testing.
 
 The user confirmed that Reels ad filtering works on the installed development build. The update preserved firstInstallTime `2026-11-26 13:56:00`. This confirmation covers the user’s sampled playback; broader route and lifecycle acceptance checks remain open. The source revision is tagged `v3.2.0`.
+
+## Immediate layout settings — 2026-11-29
+
+Changing **Hide Reels tab** or **Following Home** now saves and activates the preferences and immediately rebuilds the main task, returning to Home. The separate apply action and pending-layout visibility state have been removed. Other switches still update without rebuilding the task. Info descriptions explain the immediate return to Home.
+
+All 34 automated tests, the eight-patch build, and the independent generated DEX verifier passed. Compiled callback inspection confirmed that only the two layout keys activate layout and restart the main task, after saving the selected value. The update uses the existing personal signing certificate. Signed artifact: `.local/layout-auto-apply-457/Reelief-layout-auto-apply.apk`; SHA-256 `236bf497236edbf438f8401c6e539aee31efa9622fc0bde07c37fb8d02f26737`.
+
+ADB reported `Success` for the streamed in-place installation. Live toggle behavior remains for user testing.
+
+## Keep settings visible during layout changes — 2026-11-29
+
+The layout-toggle restart now builds the task with Reelief settings as its top Activity, suppresses the navigation transition, and passes the settings scroll position into the replacement Activity. Back reveals native navigation built from the new preferences. No apply button or confirmation is required. This supersedes the return-to-Home interaction described in the preceding development entry.
+
+All 34 automated tests, the eight-patch build, generated DEX verification, and same-key APK signature verification passed. Signed artifact: `.local/layout-stay-settings-457/Reelief-stay-in-settings.apk`; SHA-256 `3363e5c7f5eddec109551f59c4ec2a0ce5b790ac376f72ee457a2d5039bbf83a`. Live settings continuity and scroll restoration remain for user testing.
+
+The streamed in-place update completed successfully on the connected phone (`adb install` returned `Success`).
