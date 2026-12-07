@@ -1,5 +1,11 @@
 # Changelog
 
+## v3.2.2 — 2026-12-07
+
+- Rebuild native navigation immediately when the five-minute pause starts or ends.
+- Return to a clean tab and swipe state when the timer expires, even if Reels is open.
+- Block Reels reached through either direction of Home's swipe navigation while reel blocking is active.
+
 ## v3.2.1 — 2026-12-05
 
 - Temporarily show the Reels tab during a five-minute blocking pause, restoring the saved visibility setting on expiry or early resume.

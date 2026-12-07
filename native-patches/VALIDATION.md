@@ -1,5 +1,13 @@
 # Reelief validation record
 
+## Pause navigation regression fix — 2026-12-07
+
+The native tab controller now registers its host directly. A visibility change rebuilds the main task without restoring Instagram's previous tab or swipe position. Direct and swipe-based Reels destinations consult the pause deadline.
+
+The signed build installed in place on the A059 test phone and retained its original installation timestamp. Three pause activations showed Reels immediately after leaving settings. The first two used early resume and restored the hidden tab. During the third, Reels was selected when the full five-minute timer expired. Reelief returned to navigation with the tab hidden. Home swipes in both directions stayed out of Reels after early resume and after timed expiry.
+
+All 34 repository tests, the generated DEX verifier, and the Android ART smoke test passed. The ART test also checked that expiry defers the navigation rebuild while another window has focus and applies it when navigation regains focus. Full hardware expiry was tested with Reels open in the foreground.
+
 ## Pause reveals the Reels tab — 2026-12-05
 
 A five-minute blocking pause now temporarily overrides **Hide Reels tab** without changing its saved value. The native navigation Activity is recreated when effective visibility changes, so the tab list and pager indexes are rebuilt together. Expiry or early resume restores the saved visibility; a tab already configured as visible remains visible. Window focus also checks expiry after device sleep.

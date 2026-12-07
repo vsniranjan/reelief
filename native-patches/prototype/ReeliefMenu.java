@@ -3,7 +3,6 @@ package dev.niranjan.reelblocker.prototype;
 
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.content.ComponentName;
 import android.content.Context;
 import android.content.ContextWrapper;
 import android.content.Intent;
@@ -36,7 +35,6 @@ import java.util.Locale;
 public final class ReeliefMenu extends Activity {
     private static final int MATCH = LinearLayout.LayoutParams.MATCH_PARENT;
     private static final int WRAP = LinearLayout.LayoutParams.WRAP_CONTENT;
-    private static final String LAUNCHER = "com.instagram.android.activity.MainTabActivity";
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable tick = this::renderPause;
     private int surface, panel, ink, muted, line, ripple, switchAccent, switchTrack;
@@ -182,8 +180,10 @@ public final class ReeliefMenu extends Activity {
         pauseButton.setFontFeatureSettings("tnum");
         pauseButton.setMinHeight(dp(56));
         pauseButton.setOnClickListener(view -> {
+            boolean wasHidden = ReeliefPreferences.hideTab();
             if (ReeliefPreferences.limitReels()) ReelPause.pause();
             else ReelPause.resume();
+            if (wasHidden != ReeliefPreferences.hideTab()) rebuildNavigation();
             renderPause();
         });
         add(card, pauseButton, 12);
@@ -236,18 +236,21 @@ public final class ReeliefMenu extends Activity {
             if (ReeliefPreferences.HIDE_TAB.equals(key)
                     || ReeliefPreferences.FOLLOWING_ONLY.equals(key)) {
                 ReeliefPreferences.activateLayout();
-                Intent home = Intent.makeRestartActivityTask(new ComponentName(getPackageName(), LAUNCHER));
-                Intent settings = new Intent(this, ReeliefMenu.class)
-                        .putExtra(SCROLL_Y, settingsScroll.getScrollY());
-                // Rebuild native navigation with settings as the visible top Activity.
-                startActivities(new Intent[] { home, settings });
-                overridePendingTransition(0, 0);
+                rebuildNavigation();
             }
         });
         label.setOnClickListener(view -> toggle.performClick());
         label.setFocusable(false);
         card.addView(toggle, new LinearLayout.LayoutParams(WRAP, WRAP));
         add(parent, card, 8);
+    }
+
+    private void rebuildNavigation() {
+        Intent settings = new Intent(this, ReeliefMenu.class)
+                .putExtra(SCROLL_Y, settingsScroll.getScrollY());
+        // Build a fresh navigation task with settings still on top.
+        startActivities(new Intent[] { ReelPause.freshNavigation(this), settings });
+        overridePendingTransition(0, 0);
     }
 
     private View infoButton(String title, String description) {

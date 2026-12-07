@@ -160,8 +160,12 @@ public final class SeenPostsDeviceTest {
         deadline.setLong(null, SystemClock.elapsedRealtime() - 1);
         check(ReeliefPreferences.limitReels(), "an expired pause closes even before its UI callback");
         check(ReeliefPreferences.hideTab(), "the tab hiding policy returns at the deadline");
+        navigation.focused = false;
         ReelPause.checkExpiry();
-        check(navigation.rebuilds == 2, "expiry rebuilds navigation to remove the tab");
+        check(navigation.rebuilds == 1, "expiry does not launch over another foreground window");
+        navigation.focused = true;
+        ReelPause.checkExpiry();
+        check(navigation.rebuilds == 2, "returning to navigation after expiry removes the tab");
         ReelPause.pause();
         ReelPause.resume();
         check(ReeliefPreferences.limitReels(), "resume closes the pause immediately");
@@ -179,7 +183,14 @@ public final class SeenPostsDeviceTest {
 
     private static final class NavigationActivity extends Activity {
         int rebuilds;
-        @Override public void recreate() { rebuilds++; }
+        boolean focused = true;
+        @Override public boolean hasWindowFocus() { return focused; }
+        @Override public String getPackageName() { return "com.instagram.android.reelsblocker"; }
+        @Override public void startActivity(android.content.Intent intent) {
+            int flags = android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK;
+            check((intent.getFlags() & flags) == flags, "navigation must rebuild without restoring the old task");
+            rebuilds++;
+        }
     }
 
     private static final class MemoryPreferences implements SharedPreferences, SharedPreferences.Editor {

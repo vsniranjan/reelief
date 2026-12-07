@@ -53,7 +53,7 @@ class Verify457 {
     Verify457(File apk) throws Exception {
         var archive = DexFileFactory.loadDexContainer(apk, Opcodes.getDefault());
         Set<String> checked = Set.of("LX/04Ue;", "LX/0XUW;", "LX/0XUt;", "Ldev/niranjan/reelblocker/prototype/BrandingLabels;", "Ldev/niranjan/reelblocker/prototype/BrandingText;", "LX/08Lb;", SEEN_BRIDGE, SEEN, HISTORY, "LX/00u4;", "LX/06pO;", UI, PANEL, ADS, BRIDGE, PREFERENCES, FEED_ITEM, "LX/03di;", "LX/01Za;", "LX/02yd;", "LX/0Spy;",
-                "LX/0AHC;", "LX/00zK;", "LX/01yW;", "LX/0AHG;", "LX/0CBZ;",
+                "LX/0AHC;", "LX/00zJ;", "LX/00zK;", "LX/01yW;", "LX/0AHG;", "LX/0CBZ;",
                 "LX/06Fz;", HOME, "LX/0E24;", STORY_ADS, "LX/04ot;", "LX/0GRN;", "LX/071v;", "LX/0GTN;",
                 "LX/06E4;", "LX/0Bsj;", "Lcom/instagram/feed/media/MediaCache;", REELS_ADS, CLIP, "LX/0AO2;", "LX/0BwL;", MENU, PAUSE, CLIPS_INPUT, "LX/0C9m;", "LX/0Btu;");
         for (String dex : archive.getDexEntryNames()) {
@@ -490,13 +490,18 @@ class Verify457 {
                             .anyMatch(i -> calls(i, "Landroid/os/SystemClock;", "elapsedRealtime")),
                 "Blocking must use the monotonic pause deadline");
         require(code(PREFERENCES, "hideTab", "Z").stream().anyMatch(i -> calls(i, PREFERENCES, "limitReels"))
-                        && code(UI, "hideTab", "V", "Landroid/view/View;").stream()
+                        && code("LX/00zJ;", "<init>", "V", "Landroid/content/Intent;", BUNDLE, ACTIVITY,
+                                SESSION, "LX/03I0;", "LX/00qF;", "LX/08oT;").stream()
                             .anyMatch(i -> calls(i, PAUSE, "trackNavigation"))
                         && code(PAUSE, "checkExpiry", "V").stream()
                             .anyMatch(i -> calls(i, PAUSE, "refreshNavigation"))
                         && code(PAUSE, "refreshNavigation", "V").stream()
-                            .anyMatch(i -> calls(i, "Landroid/app/Activity;", "recreate")),
+                            .anyMatch(i -> calls(i, "Landroid/app/Activity;", "startActivity")),
                 "Pause transitions must restore and rebuild native Reels tab navigation");
+        require(calls(code("LX/00zJ;", "A0a", "V", "LX/03ec;", TEXT, "Z").get(0), UI, "blocksTab")
+                        && calls(code("LX/00zJ;", "A0Z", "V", "LX/03ec;", "LX/03ec;",
+                            "Ljava/lang/Integer;").get(0), UI, "blocksTab"),
+                "Direct selection and swipe destinations must reject blocked Reels");
         require(code(CLIPS_INPUT, "run", "V").stream()
                         .anyMatch(i -> calls(i, "Landroidx/viewpager2/widget/ViewPager2;", "setUserInputEnabled")),
                 "Missing pager lock on pause expiry");

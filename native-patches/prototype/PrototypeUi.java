@@ -3,8 +3,6 @@ package dev.niranjan.reelblocker.prototype;
 
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.content.Context;
-import android.content.ContextWrapper;
 import android.os.Looper;
 import android.content.res.Configuration;
 import android.content.res.ColorStateList;
@@ -59,22 +57,15 @@ public final class PrototypeUi {
         return visible.size() == tabs.size() ? tabs : visible;
     }
 
+    public static boolean blocksTab(Enum<?> tab) {
+        return tab != null && "CLIPS".equals(tab.name()) && ReeliefPreferences.limitReels();
+    }
+
     public static void hideTab(View root) {
-        if (root == null) return;
-        Context context = root.getContext();
-        while (context instanceof ContextWrapper && !(context instanceof Activity)) {
-            Context base = ((ContextWrapper) context).getBaseContext();
-            if (base == null || base == context) break;
-            context = base;
-        }
-        if (context instanceof Activity) ReelPause.trackNavigation((Activity) context);
-        root.getViewTreeObserver().addOnWindowFocusChangeListener(focused -> {
-            if (focused) ReelPause.checkExpiry();
-        });
+        if (root == null || !ReeliefPreferences.hideTab()) return;
         Runnable update = () -> {
             View tab = root.findViewById(REELS_TAB_ID);
-            int visibility = ReeliefPreferences.hideTab() ? View.GONE : View.VISIBLE;
-            if (tab != null && tab.getVisibility() != visibility) tab.setVisibility(visibility);
+            if (tab != null && tab.getVisibility() != View.GONE) tab.setVisibility(View.GONE);
         };
         update.run();
         root.getViewTreeObserver().addOnGlobalLayoutListener(update::run);

@@ -2,6 +2,8 @@
 package dev.niranjan.reelblocker.prototype;
 
 import android.app.Activity;
+import android.content.ComponentName;
+import android.content.Intent;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -40,21 +42,28 @@ public final class ReelPause {
         checkExpiry();
     }
 
-    // The tab list is filtered before binding, so changing visibility also needs
-    // a native navigation rebuild to keep the pager and tab indexes in sync.
-    static void trackNavigation(Activity activity) {
-        navigation.put(activity, ReeliefPreferences.hideTab());
+    static Intent freshNavigation(Activity activity) {
+        return Intent.makeRestartActivityTask(new ComponentName(activity.getPackageName(),
+                "com.instagram.android.activity.MainTabActivity"));
+    }
+
+    // The native controller supplies its actual host when it builds the tab list.
+    public static void trackNavigation(Activity activity) {
+        if (navigation.put(activity, ReeliefPreferences.hideTab()) != null || activity.getWindow() == null) return;
+        activity.getWindow().getDecorView().getViewTreeObserver()
+                .addOnWindowFocusChangeListener(focus);
     }
 
     private static void refreshNavigation() {
         boolean hidden = ReeliefPreferences.hideTab();
         for (Map.Entry<Activity, Boolean> entry : navigation.entrySet()) {
             Activity activity = entry.getKey();
-            if (activity == null || activity.isFinishing() || activity.isDestroyed()) continue;
-            if (entry.getValue() != hidden) {
-                entry.setValue(hidden);
-                activity.recreate();
-            }
+            if (activity == null || activity.isFinishing() || activity.isDestroyed()
+                    || !activity.hasWindowFocus() || entry.getValue() == hidden) continue;
+            // Restoring Android instance state would restore Instagram's old pager position.
+            activity.startActivity(freshNavigation(activity));
+            entry.setValue(hidden);
+            break;
         }
     }
 

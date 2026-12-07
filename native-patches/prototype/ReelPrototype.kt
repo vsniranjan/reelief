@@ -185,6 +185,31 @@ val reelEntryPrototype = bytecodePatch(name = "Reels 457 entry prototype") {
             tabList.addInstructions(index + 1, "move-result-object v$register\nreturn-object v$register")
         }
 
+        val controller = exactMethod("LX/00zJ;", "<init>", "V", "Landroid/content/Intent;",
+            bundle, activity, session, "LX/03I0;", "LX/00qF;", "LX/08oT;")
+        val controllerExit = controller.implementation!!.instructions.indices.single {
+            controller.implementation!!.instructions[it].opcode == Opcode.RETURN_VOID
+        }
+        controller.addInstructions(controllerExit, """
+            invoke-static/range {p3 .. p3}, Ldev/niranjan/reelblocker/prototype/ReelPause;->trackNavigation(Landroid/app/Activity;)V
+        """.trimIndent())
+
+        // Tab selection is also reachable through the native horizontal pager.
+        // Guard both the controller's direct requests and the pager's destination callback.
+        for ((name, destination, args) in listOf(
+            Triple("A0a", "p1", arrayOf("LX/03ec;", "Ljava/lang/String;", "Z")),
+            Triple("A0Z", "p2", arrayOf("LX/03ec;", "LX/03ec;", "Ljava/lang/Integer;")),
+        )) {
+            val select = exactMethod("LX/00zJ;", name, "V", *args)
+            val start = select.implementation!!.instructions.first()
+            select.addInstructionsWithLabels(0, """
+                invoke-static/range {$destination .. $destination}, $extension->blocksTab(Ljava/lang/Enum;)Z
+                move-result v0
+                if-eqz v0, :original
+                return-void
+            """.trimIndent(), ExternalLabel("original", start))
+        }
+
         val binder = method("LX/01yW;", "<init>", view)
         val code = binder.implementation ?: throw PatchException("Navbar binder has no implementation")
         if (code.instructions.none { it is WideLiteralInstruction && it.wideLiteral == 0x7f0b4099L })
