@@ -11,8 +11,6 @@ import android.content.res.Configuration;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
-import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.os.Bundle;
 import android.os.Build;
@@ -37,7 +35,7 @@ public final class ReeliefMenu extends Activity {
     private static final int WRAP = LinearLayout.LayoutParams.WRAP_CONTENT;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable tick = this::renderPause;
-    private int surface, panel, ink, muted, line, ripple, switchAccent, switchTrack;
+    private MenuUi ui;
     private TextView pauseTitle;
     private ScrollView settingsScroll;
     private static final String SCROLL_Y = "reelief_settings_scroll_y";
@@ -75,22 +73,15 @@ public final class ReeliefMenu extends Activity {
                 == Configuration.UI_MODE_NIGHT_YES;
         setTheme(dark ? android.R.style.Theme_Material_NoActionBar
                 : android.R.style.Theme_Material_Light_NoActionBar);
-        surface = dark ? 0xff111111 : 0xfffafafa;
-        panel = dark ? 0xff202020 : 0xffeeeeee;
-        ink = dark ? 0xfff5f5f5 : 0xff171717;
-        muted = dark ? 0xffb8b8b8 : 0xff545454;
-        line = dark ? 0xff393939 : 0xffd9d9d9;
-        ripple = dark ? 0x26ffffff : 0x20000000;
-        switchAccent = ink;
-        switchTrack = ink;
-        getWindow().setStatusBarColor(surface);
-        getWindow().setNavigationBarColor(surface);
+        ui = new MenuUi(this);
+        getWindow().setStatusBarColor(ui.surface);
+        getWindow().setNavigationBarColor(ui.surface);
         getWindow().getDecorView().setSystemUiVisibility(dark ? 0 :
                 View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
         setTitle("Reelief settings");
 
-        LinearLayout root = column();
-        root.setBackgroundColor(surface);
+        LinearLayout root = ui.column();
+        root.setBackgroundColor(ui.surface);
         if (Build.VERSION.SDK_INT >= 30) {
             getWindow().setDecorFitsSystemWindows(false);
             root.setOnApplyWindowInsetsListener((view, insets) -> {
@@ -102,13 +93,13 @@ public final class ReeliefMenu extends Activity {
         }
         LinearLayout bar = new LinearLayout(this);
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setPaddingRelative(dp(12), 0, dp(16), 0);
+        bar.setPaddingRelative(ui.dp(12), 0, ui.dp(16), 0);
         View back = backButton();
-        bar.addView(back, new LinearLayout.LayoutParams(dp(48), dp(48)));
-        TextView title = text("Reelief settings", 20, ink, true);
+        bar.addView(back, new LinearLayout.LayoutParams(ui.dp(48), ui.dp(48)));
+        TextView title = ui.text("Reelief settings", 20, ui.ink, true);
         title.setAccessibilityHeading(true);
         bar.addView(title, new LinearLayout.LayoutParams(0, WRAP, 1));
-        bar.setMinimumHeight(dp(56));
+        bar.setMinimumHeight(ui.dp(56));
         root.addView(bar, new LinearLayout.LayoutParams(MATCH, WRAP));
 
         ScrollView scroll = new ScrollView(this);
@@ -116,14 +107,14 @@ public final class ReeliefMenu extends Activity {
         scroll.setFillViewport(true);
         scroll.setClipToPadding(false);
         FrameLayout frame = new FrameLayout(this);
-        LinearLayout content = column();
-        content.setPaddingRelative(dp(24), dp(16), dp(24), dp(28));
+        LinearLayout content = ui.column();
+        content.setPaddingRelative(ui.dp(24), ui.dp(16), ui.dp(24), ui.dp(28));
         FrameLayout.LayoutParams contentParams =
                 new FrameLayout.LayoutParams(MATCH, WRAP, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
         frame.addView(content, contentParams);
         frame.addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
             int width = right - left;
-            int limit = width > dp(560) ? dp(560) : MATCH;
+            int limit = width > ui.dp(560) ? ui.dp(560) : MATCH;
             if (contentParams.width != limit) {
                 contentParams.width = limit;
                 content.setLayoutParams(contentParams);
@@ -148,6 +139,16 @@ public final class ReeliefMenu extends Activity {
                 "Skip sponsored reels, including while reel blocking is paused.");
         addOption(content, ReeliefPreferences.HIDE_STORY_ADS, "Hide Stories ads",
                 "Skip ads between Stories.");
+        section(content, "App updates");
+        ui.add(content, ui.text("Installed version · " + UpdateConfig.VERSION, 16, ui.ink, false), 12);
+        addOption(content, Updates.AUTO, "Check automatically",
+                "Check GitHub for Reelief updates when the app opens, at most once a day.");
+        Button check = ui.button("Check for updates", ui.ink, ui.surface);
+        TextView status = ui.text("", 16, ui.muted, false);
+        status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        check.setOnClickListener(view -> Updates.check(this, check, status));
+        ui.add(content, check, 12);
+        ui.add(content, status, 8);
         int scrollY = getIntent().getIntExtra(SCROLL_Y, 0);
         if (scrollY > 0) scroll.post(() -> scroll.scrollTo(0, scrollY));
     }
@@ -163,22 +164,22 @@ public final class ReeliefMenu extends Activity {
     }
 
     private void addPauseControl(LinearLayout content) {
-        LinearLayout card = column();
-        card.setPaddingRelative(dp(18), dp(16), dp(18), dp(16));
-        card.setBackground(shape(panel, 16));
-        add(content, card, 0);
-        pauseTitle = text("", 20, ink, true);
+        LinearLayout card = ui.column();
+        card.setPaddingRelative(ui.dp(18), ui.dp(16), ui.dp(18), ui.dp(16));
+        card.setBackground(ui.shape(ui.panel, 16));
+        ui.add(content, card, 0);
+        pauseTitle = ui.text("", 20, ui.ink, true);
         pauseTitle.setAccessibilityHeading(true);
         LinearLayout heading = new LinearLayout(this);
         heading.setGravity(Gravity.CENTER_VERTICAL);
         heading.addView(pauseTitle, new LinearLayout.LayoutParams(0, WRAP, 1));
         heading.addView(infoButton("Reel blocking",
                 "Browse reels for five minutes. Blocking resumes automatically."),
-                new LinearLayout.LayoutParams(dp(48), dp(48)));
-        add(card, heading, 0);
-        pauseButton = button("", ink, surface);
+                new LinearLayout.LayoutParams(ui.dp(48), ui.dp(48)));
+        ui.add(card, heading, 0);
+        pauseButton = ui.button("", ui.ink, ui.surface);
         pauseButton.setFontFeatureSettings("tnum");
-        pauseButton.setMinHeight(dp(56));
+        pauseButton.setMinHeight(ui.dp(56));
         pauseButton.setOnClickListener(view -> {
             boolean wasHidden = ReeliefPreferences.hideTab();
             if (ReeliefPreferences.limitReels()) ReelPause.pause();
@@ -186,7 +187,7 @@ public final class ReeliefMenu extends Activity {
             if (wasHidden != ReeliefPreferences.hideTab()) rebuildNavigation();
             renderPause();
         });
-        add(card, pauseButton, 12);
+        ui.add(card, pauseButton, 12);
     }
 
     private void renderPause() {
@@ -212,24 +213,24 @@ public final class ReeliefMenu extends Activity {
     private void addOption(LinearLayout parent, String key, String title, String description) {
         LinearLayout card = new LinearLayout(this);
         card.setGravity(Gravity.CENTER_VERTICAL);
-        card.setPaddingRelative(dp(16), dp(8), dp(12), dp(8));
-        card.setBackground(shape(panel, 14));
+        card.setPaddingRelative(ui.dp(16), ui.dp(8), ui.dp(12), ui.dp(8));
+        card.setBackground(ui.shape(ui.panel, 14));
 
-        TextView label = text(title, 16, ink, true);
+        TextView label = ui.text(title, 16, ui.ink, true);
         label.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        label.setMinimumHeight(dp(48));
+        label.setMinimumHeight(ui.dp(48));
         label.setGravity(Gravity.CENTER_VERTICAL);
         card.addView(label, new LinearLayout.LayoutParams(0, WRAP, 1));
-        card.addView(infoButton(title, description), new LinearLayout.LayoutParams(dp(48), dp(48)));
+        card.addView(infoButton(title, description), new LinearLayout.LayoutParams(ui.dp(48), ui.dp(48)));
 
         Switch toggle = new Switch(this);
         toggle.setContentDescription(title);
-        toggle.setMinHeight(dp(48));
-        toggle.setMinWidth(dp(48));
+        toggle.setMinHeight(ui.dp(48));
+        toggle.setMinWidth(ui.dp(48));
         toggle.setGravity(Gravity.CENTER);
-        toggle.setPaddingRelative(dp(8), 0, 0, 0);
-        toggle.setThumbTintList(stateColors(switchAccent, muted));
-        toggle.setTrackTintList(stateColors(switchTrack, muted));
+        toggle.setPaddingRelative(ui.dp(8), 0, 0, 0);
+        toggle.setThumbTintList(stateColors(ui.ink, ui.muted));
+        toggle.setTrackTintList(stateColors(ui.ink, ui.muted));
         toggle.setChecked(ReeliefPreferences.enabled(key));
         toggle.setOnCheckedChangeListener((view, checked) -> {
             ReeliefPreferences.setEnabled(key, checked);
@@ -242,7 +243,7 @@ public final class ReeliefMenu extends Activity {
         label.setOnClickListener(view -> toggle.performClick());
         label.setFocusable(false);
         card.addView(toggle, new LinearLayout.LayoutParams(WRAP, WRAP));
-        add(parent, card, 8);
+        ui.add(parent, card, 8);
     }
 
     private void rebuildNavigation() {
@@ -263,91 +264,64 @@ public final class ReeliefMenu extends Activity {
                 super.onDraw(canvas);
                 float x = getWidth() / 2f;
                 float y = getHeight() / 2f;
-                paint.setColor(muted);
-                paint.setStrokeWidth(dp(1));
+                paint.setColor(ui.muted);
+                paint.setStrokeWidth(ui.dp(1));
                 paint.setStyle(Paint.Style.STROKE);
-                canvas.drawCircle(x, y, dp(8), paint);
+                canvas.drawCircle(x, y, ui.dp(8), paint);
                 paint.setStyle(Paint.Style.FILL);
-                canvas.drawCircle(x, y - dp(4), dp(1), paint);
-                paint.setStrokeWidth(dp(2));
-                canvas.drawLine(x, y - dp(1), x, y + dp(4), paint);
+                canvas.drawCircle(x, y - ui.dp(4), ui.dp(1), paint);
+                paint.setStrokeWidth(ui.dp(2));
+                canvas.drawLine(x, y - ui.dp(1), x, y + ui.dp(4), paint);
             }
         };
         info.setContentDescription("About " + title);
         info.setFocusable(true);
-        info.setBackground(new RippleDrawable(ColorStateList.valueOf(ripple), null, shape(Color.WHITE, 24)));
+        info.setBackground(new RippleDrawable(ColorStateList.valueOf(ui.ripple), null, ui.shape(Color.WHITE, 24)));
         info.setOnClickListener(view -> showInfo(title, description));
         return info;
     }
 
     private void showInfo(String title, String description) {
-        LinearLayout content = column();
-        content.setPaddingRelative(dp(24), dp(24), dp(24), dp(20));
-        content.setBackground(shape(panel, 20));
-        TextView heading = text(title, 20, ink, true);
+        LinearLayout content = ui.column();
+        content.setPaddingRelative(ui.dp(24), ui.dp(24), ui.dp(24), ui.dp(20));
+        content.setBackground(ui.shape(ui.panel, 20));
+        TextView heading = ui.text(title, 20, ui.ink, true);
         heading.setAccessibilityHeading(true);
-        add(content, heading, 0);
+        ui.add(content, heading, 0);
 
         ScrollView scroll = new ScrollView(this);
-        TextView explanation = text(description, 16, muted, false);
-        explanation.setLineSpacing(dp(4), 1);
+        TextView explanation = ui.text(description, 16, ui.muted, false);
+        explanation.setLineSpacing(ui.dp(4), 1);
         explanation.setTextIsSelectable(true);
         scroll.addView(explanation, new ScrollView.LayoutParams(MATCH, WRAP));
         LinearLayout.LayoutParams messageParams = new LinearLayout.LayoutParams(MATCH, WRAP);
-        messageParams.topMargin = dp(16);
+        messageParams.topMargin = ui.dp(16);
         content.addView(scroll, messageParams);
 
         AlertDialog dialog = new AlertDialog.Builder(this).setView(content).create();
-        Button done = button("Got it", ink, surface);
-        done.setMinWidth(dp(100));
+        Button done = ui.button("Got it", ui.ink, ui.surface);
+        done.setMinWidth(ui.dp(100));
         done.setOnClickListener(view -> dialog.dismiss());
         LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(WRAP, WRAP);
         actionParams.gravity = Gravity.END;
-        actionParams.topMargin = dp(24);
+        actionParams.topMargin = ui.dp(24);
         content.addView(done, actionParams);
         dialog.setCancelable(true);
         dialog.setCanceledOnTouchOutside(true);
         dialog.show();
         android.view.Window window = dialog.getWindow();
         if (window != null) {
-            window.setBackgroundDrawable(shape(panel, 20));
+            window.setBackgroundDrawable(ui.shape(ui.panel, 20));
             window.setDimAmount(0.55f);
-            int width = Math.min(dp(360), getResources().getDisplayMetrics().widthPixels - dp(48));
+            int width = Math.min(ui.dp(360), getResources().getDisplayMetrics().widthPixels - ui.dp(48));
             window.setLayout(width, WRAP);
         }
     }
 
     private void section(LinearLayout parent, String label) {
-        TextView heading = text(label, 14, muted, true);
+        TextView heading = ui.text(label, 14, ui.muted, true);
         heading.setAccessibilityHeading(true);
-        add(parent, heading, 24);
-    }
-
-    private LinearLayout column() {
-        LinearLayout layout = new LinearLayout(this);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        return layout;
-    }
-
-    private TextView text(String value, int size, int color, boolean emphasis) {
-        TextView label = new TextView(this);
-        label.setText(value);
-        label.setTextSize(size);
-        label.setTextColor(color);
-        if (emphasis) label.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        return label;
-    }
-
-    private Button button(String label, int background, int foreground) {
-        Button button = new Button(this);
-        button.setAllCaps(false);
-        button.setText(label);
-        button.setTextColor(foreground);
-        button.setTextSize(14);
-        button.setMinHeight(dp(48));
-        button.setPaddingRelative(dp(14), dp(6), dp(14), dp(6));
-        button.setBackground(new RippleDrawable(ColorStateList.valueOf(0x447f7f7f), shape(background, 12), null));
-        return button;
+        ui.add(parent, heading, 24);
     }
 
     private View backButton() {
@@ -361,41 +335,25 @@ public final class ReeliefMenu extends Activity {
                 canvas.save();
                 canvas.translate(getWidth() / 2f, getHeight() / 2f);
                 if (getLayoutDirection() == View.LAYOUT_DIRECTION_RTL) canvas.scale(-1f, 1f);
-                paint.setColor(ink);
-                paint.setStrokeWidth(dp(2));
+                paint.setColor(ui.ink);
+                paint.setStrokeWidth(ui.dp(2));
                 paint.setStrokeCap(Paint.Cap.ROUND);
-                canvas.drawLine(-dp(7), 0, dp(7), 0, paint);
-                canvas.drawLine(-dp(7), 0, 0, -dp(7), paint);
-                canvas.drawLine(-dp(7), 0, 0, dp(7), paint);
+                canvas.drawLine(-ui.dp(7), 0, ui.dp(7), 0, paint);
+                canvas.drawLine(-ui.dp(7), 0, 0, -ui.dp(7), paint);
+                canvas.drawLine(-ui.dp(7), 0, 0, ui.dp(7), paint);
                 canvas.restore();
             }
         };
         back.setContentDescription("Back");
         back.setFocusable(true);
-        back.setBackground(new RippleDrawable(ColorStateList.valueOf(ripple), null, shape(Color.WHITE, 24)));
+        back.setBackground(new RippleDrawable(ColorStateList.valueOf(ui.ripple), null, ui.shape(Color.WHITE, 24)));
         back.setOnClickListener(view -> finish());
         return back;
-    }
-
-    private GradientDrawable shape(int color, int radius) {
-        GradientDrawable result = new GradientDrawable();
-        result.setColor(color);
-        result.setCornerRadius(dp(radius));
-        return result;
     }
 
     private static ColorStateList stateColors(int checked, int unchecked) {
         return new ColorStateList(new int[][]{ {android.R.attr.state_checked}, {} }, new int[]{checked, unchecked});
     }
 
-    private void add(LinearLayout parent, View child, int top) {
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(MATCH, WRAP);
-        // Physical top margin works in both layout directions.
-        params.topMargin = dp(top);
-        parent.addView(child, params);
-    }
 
-    private int dp(int value) {
-        return Math.round(value * getResources().getDisplayMetrics().density);
-    }
 }

@@ -21,7 +21,9 @@ verify_hash 5ca0320ee05481df1ae3afd2f003bba3ff994d11d1f66ae48811ced71355e4fe "$m
 mkdir "$out"
 mkdir -p "$out/classes" "$out/extension" "$out/bundle/extensions" "$out/bundle/branding"
 cp "$root/branding/bundle/"*.xml "$out/bundle/branding/"
+python3 "$root/prototype/update_config.py" "$out/UpdateConfig.java"
 javac --release 8 -classpath "$REEL_ANDROID_JAR" -d "$out/classes" \
+    "$out/UpdateConfig.java" "$root/prototype/UpdatePolicy.java" "$root/prototype/Updates.java" "$root/prototype/MenuUi.java" \
     "$root/prototype/PrototypeUi.java" "$root/prototype/ReeliefPreferences.java" \
     "$root/prototype/ReeliefMenu.java" "$root/prototype/ReelPause.java" \
     "$root/prototype/SeenPostHistory.java" "$root/prototype/SeenPosts.java" \

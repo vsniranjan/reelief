@@ -153,10 +153,14 @@ def build(android_jar, destination):
 .end method
 """)
     stubs.append(interface)
+    config = destination / "UpdateConfig.java"
+    subprocess.run([sys.executable, str(ROOT / "prototype/update_config.py"), str(config)], check=True)
     morphe = ROOT / ".cache/tools/morphe-desktop-2.2.0-all.jar"
     subprocess.run(["javac", "--release", "8", "-cp", str(android_jar), "-d", str(classes),
                     str(ROOT / "prototype/SeenPostHistory.java"), str(ROOT / "prototype/SeenPosts.java"),
                     str(ROOT / "prototype/ReeliefPreferences.java"), str(ROOT / "prototype/ReelPause.java"),
+                    str(config), str(ROOT / "prototype/MenuUi.java"), str(ROOT / "prototype/Updates.java"),
+                    str(ROOT / "prototype/UpdatePolicy.java"),
                     str(ROOT / "tests/device/SeenPostsDeviceTest.java")], check=True)
     subprocess.run(["jar", "--create", "--file", str(destination / "test-classes.jar"), "-C", str(classes), "."], check=True)
     subprocess.run(["java", "-cp", str(morphe), str(ROOT / "prototype/AssembleExtension.java"),

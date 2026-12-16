@@ -1,5 +1,11 @@
 # Changelog
 
+## v3.3.0 — 2026-12-16
+
+- Check GitHub for stable Reelief releases at most once a day when the app opens.
+- Show release notes and a direct APK download in a bottom sheet, with an option to defer the reminder for 24 hours.
+- Add App updates to Reelief settings so you can see the installed version, disable automatic checks or check manually.
+
 ## v3.2.2 — 2026-12-07
 
 - Rebuild native navigation immediately when the five-minute pause starts or ends.

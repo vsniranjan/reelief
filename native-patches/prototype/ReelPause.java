@@ -50,6 +50,7 @@ public final class ReelPause {
     // The native controller supplies its actual host when it builds the tab list.
     public static void trackNavigation(Activity activity) {
         if (navigation.put(activity, ReeliefPreferences.hideTab()) != null || activity.getWindow() == null) return;
+        Updates.watch(activity);
         activity.getWindow().getDecorView().getViewTreeObserver()
                 .addOnWindowFocusChangeListener(focus);
     }

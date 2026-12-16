@@ -83,6 +83,10 @@ bash native-patches/prototype/build.sh \
   /path/to/audited-assembly.apk native-patches/.local/reelief-build
 ```
 
+Build from a Git checkout with a GitHub `origin` (SSH or HTTPS). The build embeds only the owner and repository name from that remote. A fork checks its own releases. The installed Reelief version comes from [VERSION](VERSION) because Android package metadata identifies the Instagram base.
+
+For each future release, set `VERSION` to the new stable `MAJOR.MINOR.PATCH` before building. Publish the matching `vMAJOR.MINOR.PATCH` tag as the public latest GitHub release with a short summary first in the notes. Attach the signed `Reelief-vMAJOR.MINOR.PATCH-arm64-v8a.apk`. The checker also accepts `-universal.apk` or an unsuffixed APK using that same base name. Other filenames, incompatible architectures and unexpected URLs fall back to the release page. Drafts, prereleases and versions at or below the installed version do not prompt.
+
 The output directory must be fresh. The script compiles the extension, applies exactly the clone, reel-entry, Following Home, Home ad, Reels ad, Stories ad, hide-seen Following, and Reelief branding patches, checks package and label metadata, and runs `Verify457.java` against the output DEX. The result is `result-unsigned.apk`; it is not installable until aligned and signed.
 
 Keep the existing package and use the same persistent signing key for updates. Align with `zipalign`, sign with `apksigner`, and verify the signature using Android build tools. Keep personal keys outside the repository. Installing is a separate device action:
@@ -141,3 +145,8 @@ This opt-in test verifies the installed app label, adaptive launcher drawable, d
 `prepare.py bootstrap` optionally downloads, verifies, and extracts the pinned FeurStagram source into `.cache/upstream/`. For offline use, pass `--archive`; use `--destination` for a separate copy. The active build uses this repository's reviewed patch sources, not upstream's default build script.
 
 Do not run upstream `build.sh` as the Reelief build: it selects unrelated features and has different compatibility, signing, and installation behavior. Preserve [attribution](NOTICE.md) and the root [GPL-3.0-only license](../LICENSE).
+
+
+### Optional Android update tests
+
+After building, compile [UpdatesTest.java](tests/android/UpdatesTest.java) against the build's `classes` directory, Android SDK stubs, JUnit 4.13.2 and Robolectric 4.16.1. Run `org.junit.runner.JUnitCore dev.niranjan.reelblocker.prototype.UpdatesTest` with those classes and Robolectric runtime dependencies on the classpath. These API 33 tests use synthetic releases and offline responses. No test libraries ship in the APK.
