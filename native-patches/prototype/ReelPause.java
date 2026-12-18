@@ -4,6 +4,7 @@ package dev.niranjan.reelblocker.prototype;
 import android.app.Activity;
 import android.content.ComponentName;
 import android.content.Intent;
+import android.graphics.Rect;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
@@ -16,8 +17,10 @@ import java.util.WeakHashMap;
 /** The pause is process-local. A cold start always restores blocking. */
 public final class ReelPause {
     private static final long DURATION_MILLIS = 5 * 60 * 1000L;
+    private static final long NAVIGATION_RECHECK_MILLIS = 500L;
     private static final Handler main = new Handler(Looper.getMainLooper());
     private static final Map<View, Runnable> pausedPagers = new WeakHashMap<>();
+    private static final Map<View, Boolean> knownPagers = new WeakHashMap<>();
     private static final Map<Activity, Boolean> navigation = new WeakHashMap<>();
     private static volatile long deadline;
     private static final Runnable expiry = ReelPause::checkExpiry;
@@ -55,23 +58,47 @@ public final class ReelPause {
                 .addOnWindowFocusChangeListener(focus);
     }
 
-    private static void refreshNavigation() {
+    // A cached pager can remain attached after switching tabs. Require actual
+    // visibility within this host's window, not merely an attached view.
+    private static boolean hasVisibleReel(Activity activity) {
+        View decor = activity.getWindow().getDecorView();
+        Rect window = new Rect();
+        if (!decor.getGlobalVisibleRect(window)) return false;
+        Rect bounds = new Rect();
+        for (View pager : knownPagers.keySet()) {
+            if (pager != null && pager.isAttachedToWindow() && pager.isShown()
+                    && pager.getWindowVisibility() == View.VISIBLE && pager.getRootView() == decor
+                    && pager.getGlobalVisibleRect(bounds) && Rect.intersects(window, bounds)) return true;
+        }
+        return false;
+    }
+
+    // Returns true only when a focused host still needs a deferred rebuild.
+    private static boolean refreshNavigation() {
         boolean hidden = ReeliefPreferences.hideTab();
         for (Map.Entry<Activity, Boolean> entry : navigation.entrySet()) {
             Activity activity = entry.getKey();
             if (activity == null || activity.isFinishing() || activity.isDestroyed()
-                    || !activity.hasWindowFocus() || entry.getValue() == hidden) continue;
+                    || activity.getWindow() == null || !activity.hasWindowFocus()
+                    || entry.getValue() == hidden) continue;
+            // Blocking and paging are already restored. Rebuilding the task
+            // now would destroy the reel that the user is watching.
+            if (hidden && hasVisibleReel(activity)) return true;
             // Restoring Android instance state would restore Instagram's old pager position.
             activity.startActivity(freshNavigation(activity));
             entry.setValue(hidden);
             break;
         }
+        return false;
     }
 
     // Called by the viewer on the UI thread. The callback holds the pager weakly.
     public static void trackPager(View pager, Runnable lockInput) {
+        knownPagers.put(pager, Boolean.TRUE);
         if (remainingMillis() == 0) {
-            main.post(lockInput);
+            // The native guard locks immediately; avoid a stale deferred lock
+            // if a fresh pause starts before this callback executes.
+            main.post(() -> { if (remainingMillis() == 0) lockInput.run(); });
             return;
         }
         if (pausedPagers.put(pager, lockInput) == null) {
@@ -94,6 +121,8 @@ public final class ReelPause {
             pager.getValue().run();
         }
         pausedPagers.clear();
-        refreshNavigation();
+        // Recheck even if the native tab switch keeps the same window focus.
+        // No polling is needed when unfocused: the focus listener retries.
+        if (refreshNavigation()) main.postDelayed(expiry, NAVIGATION_RECHECK_MILLIS);
     }
 }

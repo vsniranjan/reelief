@@ -128,6 +128,8 @@ public final class ReeliefMenu extends Activity {
         section(content, "Home & navigation");
         addOption(content, ReeliefPreferences.HIDE_TAB, "Hide Reels tab",
                 "Hide the Reels tab. Changes apply immediately.");
+        addOption(content, ReeliefPreferences.FLOATING_NAV, "Force floating bar",
+                "Prefer the native floating navigation bar regardless of Instagram’s experiment. Turn off to use Instagram’s default. Changes apply immediately.");
         addOption(content, ReeliefPreferences.FOLLOWING_ONLY, "Following Home",
                 "Show only followed accounts on Home. Changes apply immediately.");
         addOption(content, ReeliefPreferences.HIDE_SEEN, "Hide seen posts",
@@ -174,7 +176,7 @@ public final class ReeliefMenu extends Activity {
         heading.setGravity(Gravity.CENTER_VERTICAL);
         heading.addView(pauseTitle, new LinearLayout.LayoutParams(0, WRAP, 1));
         heading.addView(infoButton("Reel blocking",
-                "Browse reels for five minutes. Blocking resumes automatically."),
+                "Browse reels for five minutes. When time is up, you can finish the current reel, but cannot swipe to another. The Reels tab is hidden after you leave, if enabled."),
                 new LinearLayout.LayoutParams(ui.dp(48), ui.dp(48)));
         ui.add(card, heading, 0);
         pauseButton = ui.button("", ui.ink, ui.surface);
@@ -235,7 +237,8 @@ public final class ReeliefMenu extends Activity {
         toggle.setOnCheckedChangeListener((view, checked) -> {
             ReeliefPreferences.setEnabled(key, checked);
             if (ReeliefPreferences.HIDE_TAB.equals(key)
-                    || ReeliefPreferences.FOLLOWING_ONLY.equals(key)) {
+                    || ReeliefPreferences.FOLLOWING_ONLY.equals(key)
+                    || ReeliefPreferences.FLOATING_NAV.equals(key)) {
                 ReeliefPreferences.activateLayout();
                 rebuildNavigation();
             }

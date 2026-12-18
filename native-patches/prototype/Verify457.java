@@ -53,7 +53,7 @@ class Verify457 {
     Verify457(File apk) throws Exception {
         var archive = DexFileFactory.loadDexContainer(apk, Opcodes.getDefault());
         Set<String> checked = Set.of("LX/04Ue;", "LX/0XUW;", "LX/0XUt;", "Ldev/niranjan/reelblocker/prototype/BrandingLabels;", "Ldev/niranjan/reelblocker/prototype/BrandingText;", "LX/08Lb;", SEEN_BRIDGE, SEEN, HISTORY, "LX/00u4;", "LX/06pO;", UI, PANEL, ADS, BRIDGE, PREFERENCES, FEED_ITEM, "LX/03di;", "LX/01Za;", "LX/02yd;", "LX/0Spy;",
-                "LX/0AHC;", "LX/00zJ;", "LX/00zK;", "LX/01yW;", "LX/0AHG;", "LX/0CBZ;",
+                "LX/0AHC;", "LX/00zJ;", "LX/00zK;", "LX/01yW;", "LX/0AHG;", "LX/0CBZ;", "LX/01AI;",
                 "LX/06Fz;", HOME, "LX/0E24;", STORY_ADS, "LX/04ot;", "LX/0GRN;", "LX/071v;", "LX/0GTN;",
                 "LX/06E4;", "LX/0Bsj;", "Lcom/instagram/feed/media/MediaCache;", REELS_ADS, CLIP, "LX/0AO2;", "LX/0BwL;", MENU, PAUSE, CLIPS_INPUT, "LX/0C9m;", "LX/0Btu;");
         for (String dex : archive.getDexEntryNames()) {
@@ -438,12 +438,12 @@ class Verify457 {
         verifyFlag(code(PANEL, "allowsSingle", "Z", CONFIG), 0, "limitReels");
         verifyFlag(code(PANEL, "allowsSingleFromBundle", "Z", BUNDLE), 0, "limitReels");
         var lock = code("LX/0CBZ;", "A01", "V", "LX/0CBZ;");
-        verifyFlag(lock, 0, "limitReels");
-        require(calls(lock.get(6), "Landroidx/viewpager2/widget/ViewPager2;", "setUserInputEnabled")
-                        && lock.get(7).getOpcode() == Opcode.RETURN_VOID,
+        require(calls(lock.get(1), CLIPS_INPUT, "track"),
+                "Clips pager visibility must be tracked before the limiting guard");
+        verifyFlag(lock, 2, "limitReels");
+        require(calls(lock.get(8), "Landroidx/viewpager2/widget/ViewPager2;", "setUserInputEnabled")
+                        && lock.get(9).getOpcode() == Opcode.RETURN_VOID,
                 "Clips pager input can be re-enabled while limited");
-        require(calls(lock.get(branchTarget(lock, 2) + 1), CLIPS_INPUT, "track"),
-                "A paused Clips pager must be tracked for re-locking");
         require(code("LX/0AHG;", "A0k", "V", "Landroid/os/BaseBundle;", VIEW, "LX/00ky;",
                         "LX/0AHG;", "LX/0Nta;", "LX/0Diu;", "LX/0AL1;").stream()
                         .anyMatch(instruction -> calls(instruction, "LX/0CBZ;", "A01")),
@@ -477,6 +477,19 @@ class Verify457 {
     }
 
     private void verifySettings() {
+        var floatingGate = code("LX/01AI;", "A01", "Z", SESSION);
+        int floatingOverrides = 0;
+        for (int i = 2; i + 1 < floatingGate.size(); i++) {
+            if (!calls(floatingGate.get(i), PREFERENCES, "floatingNavigation")) continue;
+            require(calls(floatingGate.get(i - 2), "Lcom/facebook/mobileconfig/factory/MobileConfigUnsafeContext;", "BNi")
+                            && floatingGate.get(i - 1).getOpcode() == Opcode.MOVE_RESULT
+                            && floatingGate.get(i + 1).getOpcode() == Opcode.MOVE_RESULT
+                            && ((OneRegisterInstruction) floatingGate.get(i - 1)).getRegisterA()
+                                == ((OneRegisterInstruction) floatingGate.get(i + 1)).getRegisterA(),
+                    "Floating navbar must override only the native experiment result");
+            floatingOverrides++;
+        }
+        require(floatingOverrides == 1, "Missing or duplicate floating navbar override");
         String group = "Lcom/instagram/common/ui/base/IgLinearLayout;";
         long modern = code("LX/0C9m;", "A03", "V", "Landroid/app/Activity;", "Landroid/content/Context;",
                 SESSION, group, group, "LX/0CEz;", LIST, "Lkotlin/jvm/functions/Function1;")
@@ -495,8 +508,10 @@ class Verify457 {
                             .anyMatch(i -> calls(i, PAUSE, "trackNavigation"))
                         && code(PAUSE, "checkExpiry", "V").stream()
                             .anyMatch(i -> calls(i, PAUSE, "refreshNavigation"))
-                        && code(PAUSE, "refreshNavigation", "V").stream()
-                            .anyMatch(i -> calls(i, "Landroid/app/Activity;", "startActivity")),
+                        && code(PAUSE, "refreshNavigation", "Z").stream()
+                            .anyMatch(i -> calls(i, "Landroid/app/Activity;", "startActivity"))
+                        && code(PAUSE, "refreshNavigation", "Z").stream()
+                            .anyMatch(i -> calls(i, PAUSE, "hasVisibleReel")),
                 "Pause transitions must restore and rebuild native Reels tab navigation");
         require(calls(code("LX/00zJ;", "A0a", "V", "LX/03ec;", TEXT, "Z").get(0), UI, "blocksTab")
                         && calls(code("LX/00zJ;", "A0Z", "V", "LX/03ec;", "LX/03ec;",

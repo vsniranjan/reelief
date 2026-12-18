@@ -1,5 +1,11 @@
 # Changelog
 
+## v3.3.1 — 2026-12-18
+
+- Finish the reel you are watching when the five-minute pause expires; further paging is blocked immediately, and the Reels tab is removed after you leave the viewer.
+- Prefer Instagram’s native floating navigation bar by default, with a **Force floating bar** setting to restore Instagram’s own style selection when disabled.
+- Add regression coverage for pause expiry and navigation-style preferences.
+
 ## v3.3.0 — 2026-12-16
 
 - Check GitHub for stable Reelief releases at most once a day when the app opens.

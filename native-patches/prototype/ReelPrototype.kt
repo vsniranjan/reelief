@@ -218,6 +218,27 @@ val reelEntryPrototype = bytecodePatch(name = "Reels 457 entry prototype") {
             .singleOrNull() ?: throw PatchException("Expected one navbar constructor exit")
         binder.addInstructions(exit, "invoke-static/range {p1 .. p1}, $extension->hideTab($view)V")
 
+        // This shared gate selects the native floating tab bar at startup and
+        // adjusts its content inset. Override just the experiment result, so
+        // native device eligibility and temporary screen-specific styles remain intact.
+        val floatingGate = exactMethod("LX/01AI;", "A01", "Z", session)
+        val floatingCode = floatingGate.implementation!!.instructions
+        val floatingQuery = floatingCode.indices.singleOrNull {
+            (floatingCode[it] as? ReferenceInstruction)?.reference.toString() ==
+                "Lcom/facebook/mobileconfig/factory/MobileConfigUnsafeContext;->BNi(J)Z"
+        } ?: throw PatchException("Expected one native floating tab bar experiment query")
+        if (floatingCode.take(floatingQuery).none {
+                it is WideLiteralInstruction && it.wideLiteral == 0x81138d000c6d0fL
+            }) throw PatchException("Floating tab bar experiment identifier changed")
+        val floatingResult = floatingCode.getOrNull(floatingQuery + 1) as? OneRegisterInstruction
+        if (floatingResult?.opcode != Opcode.MOVE_RESULT)
+            throw PatchException("Floating tab bar experiment result changed")
+        val floatingRegister = floatingResult.registerA
+        floatingGate.addInstructions(floatingQuery + 2, """
+            invoke-static/range {v$floatingRegister .. v$floatingRegister}, $preferences->floatingNavigation(Z)Z
+            move-result v$floatingRegister
+        """.trimIndent())
+
         // The modern profile toolbar identifies its own menu with a dedicated
         // model. On the older toolbar, reuse the profile-only debug long press.
         val bindMenu = "Ldev/niranjan/reelblocker/prototype/ReeliefMenu;->bindProfileMenu($view)V"
@@ -315,10 +336,6 @@ val reelEntryPrototype = bytecodePatch(name = "Reels 457 entry prototype") {
         val wrapper = (binding.value as TwoRegisterInstruction).registerB
         bind.addInstructions(binding.index + 1, "invoke-static/range {v$wrapper .. v$wrapper}, $clipsPager->A01($clipsPager)V")
         val updatePager = method(clipsPager, "A01", clipsPager)
-        updatePager.addInstructions(0, """
-            iget-object v2, p0, $clipsPager->A0H:$pager
-            invoke-static {v2}, Ldev/niranjan/reelblocker/prototype/ClipsInput457;->track($pager)V
-        """.trimIndent())
         updatePager.whenReelsLimited("""
             iget-object v2, p0, $clipsPager->A0H:$pager
             if-eqz v2, :done
@@ -326,6 +343,12 @@ val reelEntryPrototype = bytecodePatch(name = "Reels 457 entry prototype") {
             invoke-virtual {v2, v0}, $pager->setUserInputEnabled(Z)V
             :done
             return-void
+        """.trimIndent())
+        // Track visibility even when limiting is already on (e.g. a shared
+        // reel opened while the previous tab rebuild is still pending).
+        updatePager.addInstructions(0, """
+            iget-object v2, p0, $clipsPager->A0H:$pager
+            invoke-static {v2}, Ldev/niranjan/reelblocker/prototype/ClipsInput457;->track($pager)V
         """.trimIndent())
         // Preserve the initial seed selection. Suppress only explicit next/previous
         // commands and the native auto-advance preview path.

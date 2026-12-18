@@ -1,5 +1,23 @@
 # Reelief validation record
 
+## v3.3.1 release artifact — 2026-12-18
+
+Rebuilt from the pinned development assembly with the embedded Reelief version set to `3.3.1`. All 38 automated tests and the eight-patch build, DEX verifier, alignment, and APK signature checks passed. The certificate matches v3.3.0. The user confirmed the floating-navigation development build works on their phone; the final versioned artifact has not been installed for a separate device check. Timed expiry playback and the broader acceptance gaps remain open.
+
+Release artifact: `Reelief-v3.3.1-arm64-v8a.apk`; SHA-256 `7a71de72c910ae99237190109ba1f00d02867fbe3eff521ceac94a048c2d8497`. Package `com.instagram.android.reelsblocker`, base version `457.0.0.55.73`, version code `386314341`, arm64-v8a. Publication is pending.
+
+## Prefer floating navigation — 2026-12-17
+
+The pinned base has native `FLOATING`, `FIXED`, and `FIXED_IN_FLOATING_POSITION` tab-bar styles. The patch overrides only the MobileConfig experiment result in the shared floating-navigation gate (`LX/01AI;->A01`), preserving earlier compatibility checks and native styling/inset/temporary transitions. **Force floating bar** defaults on; turning it off restores the native experiment selection. The settings activity rebuilds navigation immediately when changed.
+
+All 38 repository tests and the eight-patch build/independent DEX verification passed, including the default override, persisted opt-out, and native fallback. Aligned signed development APK: `native-patches/.local/floating-nav-457/Reelief-floating-nav.apk`, SHA-256 `e8a8f4d14dbb9decc43959888da1edde4626f978eb3a9e99154a1e937e420974`. Its signature matches the previous pause-grace build. The user confirmed the floating bar works on their phone on 2026-12-18. ADB remains unavailable in the sandbox; detailed navigation/inset behavior and opt-out still require separate device checks.
+
+## Finish the current reel after pause expiry — 2026-12-17
+
+The pause deadline still restores reel launch, tab selection and paging restrictions immediately. The navigation task rebuild needed to remove the Reels tab is deferred while a tracked Clips pager is visible in the focused host window. It is retried every 500 ms until the viewer is no longer visible; unfocused hosts retry on window focus. The saved hide-tab setting remains independent. Settings explain the new behavior.
+
+All 37 repository tests passed, including ten deterministic pause-controller scenarios with synthetic Android views and clock. The eight-patch build and independent generated DEX verifier passed. The unsigned output is `native-patches/.local/pause-grace-457-final/result-unsigned.apk`. The aligned, signed development APK is `native-patches/.local/pause-grace-457-final/Reelief-pause-grace.apk`, SHA-256 `8cb5d60f5431ccf4c88ac2ab8cc9fa5118d0664ae7a47e3680a6aabcf4137a4a`. APK verification confirmed the same signing certificate as v3.3.0. It has not been installed: ADB could not start in the current sandbox. Real device checks remain necessary for playback continuity, swipe/auto-advance resistance, native Back/tab switching, comments overlays, and hiding the tab after leaving the viewer. The prior forced-return behavior described below is superseded by this development change.
+
 ## Pause navigation regression fix — 2026-12-07
 
 The native tab controller now registers its host directly. A visibility change rebuilds the main task without restoring Instagram's previous tab or swipe position. Direct and swipe-based Reels destinations consult the pause deadline.
